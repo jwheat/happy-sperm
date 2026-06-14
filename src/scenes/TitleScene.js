@@ -44,33 +44,67 @@ export class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     this.rightArrow.on('pointerdown', () => this.cycleCharacter(1));
 
-    // Instructions
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 100, 'Arrow Keys / WASD to move  |  SPACE to shoot', {
-      fontSize: '12px',
-      fontFamily: 'monospace',
-      color: '#aaaaaa',
+    // --- Bottom buttons ---
+    const btnY = GAME_HEIGHT - 45;
+    const btnH = 36;
+    const btnGap = 12;
+
+    // "How To Play" button (yellow, left)
+    const helpBtnW = 150;
+    const helpBtnX = GAME_WIDTH / 2 - helpBtnW / 2 - btnGap / 2;
+    const helpBg = this.add.graphics();
+    helpBg.fillStyle(0xddcc00, 1);
+    helpBg.fillRoundedRect(helpBtnX - helpBtnW / 2, btnY - btnH / 2, helpBtnW, btnH, 8);
+    helpBg.lineStyle(1, 0xffff44, 0.6);
+    helpBg.strokeRoundedRect(helpBtnX - helpBtnW / 2, btnY - btnH / 2, helpBtnW, btnH, 8);
+
+    const helpText = this.add.text(helpBtnX, btnY, 'How To Play', {
+      fontSize: '14px',
+      fontFamily: 'Bungee',
+      color: '#000000',
     }).setOrigin(0.5);
 
-    // How to play
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 75, 'Press H for How to Play', {
-      fontSize: '13px',
-      fontFamily: 'monospace',
-      color: '#888888',
-    }).setOrigin(0.5);
+    const helpZone = this.add.zone(helpBtnX, btnY, helpBtnW, btnH)
+      .setInteractive({ useHandCursor: true });
+    helpZone.on('pointerdown', () => this.showInstructions());
+    helpZone.on('pointerover', () => helpBg.setAlpha(0.8));
+    helpZone.on('pointerout', () => helpBg.setAlpha(1));
 
-    // Start prompt
-    this.startText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 45, 'Press ENTER to start', {
+    // "Play" button (green, right)
+    const playBtnW = 130;
+    const playBtnX = GAME_WIDTH / 2 + playBtnW / 2 + btnGap / 2;
+    const playBg = this.add.graphics();
+    playBg.fillStyle(0x22bb44, 1);
+    playBg.fillRoundedRect(playBtnX - playBtnW / 2, btnY - btnH / 2, playBtnW, btnH, 8);
+    playBg.lineStyle(1, 0x44ff66, 0.6);
+    playBg.strokeRoundedRect(playBtnX - playBtnW / 2, btnY - btnH / 2, playBtnW, btnH, 8);
+
+    const playText = this.add.text(playBtnX + 6, btnY, 'Play', {
       fontSize: '16px',
       fontFamily: 'Bungee',
-      color: '#ffff88',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
+    // Play arrow icon (triangle to the left of "Play")
+    const arrowX = playBtnX - 32;
+    const arrowG = this.add.graphics();
+    arrowG.fillStyle(0xffffff, 1);
+    arrowG.fillTriangle(arrowX, btnY - 7, arrowX, btnY + 7, arrowX + 12, btnY);
+
+    const playZone = this.add.zone(playBtnX, btnY, playBtnW, btnH)
+      .setInteractive({ useHandCursor: true });
+    playZone.on('pointerdown', () => this.startGame());
+    playZone.on('pointerover', () => playBg.setAlpha(0.8));
+    playZone.on('pointerout', () => playBg.setAlpha(1));
+
+    // Subtle pulse on Play button
     this.tweens.add({
-      targets: this.startText,
-      alpha: 0.3,
-      duration: 600,
+      targets: [playBg, playText, arrowG],
+      alpha: 0.7,
+      duration: 800,
       yoyo: true,
       repeat: -1,
+      ease: 'Sine.easeInOut',
     });
 
     // Start title music
@@ -85,14 +119,6 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-RIGHT', this.nextChar, this);
     this.input.keyboard.on('keydown-A', this.prevChar, this);
     this.input.keyboard.on('keydown-D', this.nextChar, this);
-
-    // Touch: tap bottom to start
-    this.input.on('pointerdown', (pointer) => {
-      const cx = GAME_WIDTH / 2;
-      if (pointer.x < cx - 60 || pointer.x > cx + 60) return;
-      if (pointer.y < GAME_HEIGHT - 150) return;
-      this.startGame();
-    });
 
     // Swipe detection for mobile character cycling
     this.swipeStartX = null;
@@ -134,7 +160,7 @@ export class TitleScene extends Phaser.Scene {
     const cardH = 480;
 
     // Container positioned at center — all children use local coords relative to (0,0) = card center
-    this.card = this.add.container(this.charCenterX, 400);
+    this.card = this.add.container(this.charCenterX, 375);
 
     // Card background
     this.cardBg = this.add.graphics();
@@ -148,18 +174,24 @@ export class TitleScene extends Phaser.Scene {
     this.cardHighlight = this.add.graphics();
     this.card.add(this.cardHighlight);
 
-    // Character name (top of card)
     this.charName = this.add.text(0, -cardH / 2 + 24, '', {
-      fontSize: '32px',
+      fontSize: '40px',
       fontFamily: 'Bungee',
       color: '#ffff88',
       stroke: '#000000',
-      strokeThickness: 3,
-    }).setOrigin(0.5);
+      strokeThickness: 4,
+      // shadow: {
+      //   offsetX: -10,
+      //   offsetY: -10,
+      //   color: '#ffffff',
+      //   blur: 0,
+      //   fill: true,
+      // },
+    }).setOrigin(0.5);    
     this.card.add(this.charName);
 
     // Character sprite
-    this.charSprite = this.add.sprite(0, -cardH / 2 + 110, 'player_happy').setScale(3);
+    this.charSprite = this.add.sprite(0, -cardH / 2 + 150, 'player_happy').setScale(3);
     this.card.add(this.charSprite);
 
     // Float the sprite (local y within container)
@@ -248,7 +280,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Card border in character color
     this.cardBorder.clear();
-    this.cardBorder.lineStyle(2, ribbonColor, 0.8);
+    this.cardBorder.lineStyle(3, ribbonColor, 0.8);
     this.cardBorder.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
 
     // Top inner highlight
@@ -279,6 +311,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   updateCard(dir = 0) {
+    dir = -dir;
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
 
