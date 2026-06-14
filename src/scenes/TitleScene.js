@@ -190,14 +190,14 @@ export class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5);    
     this.card.add(this.charName);
 
-    // Character sprite
-    this.charSprite = this.add.sprite(0, -cardH / 2 + 150, 'player_happy').setScale(3);
+    // Character sprite (from spritesheet)
+    this.charSprite = this.add.sprite(0, -cardH / 2 + 130, 'characterSheet', 0).setScale(0.55);
     this.card.add(this.charSprite);
 
     // Float the sprite (local y within container)
     this.tweens.add({
       targets: this.charSprite,
-      y: -cardH / 2 + 120,
+      y: -cardH / 2 + 140,
       duration: 1500,
       yoyo: true,
       repeat: -1,
@@ -315,9 +315,8 @@ export class TitleScene extends Phaser.Scene {
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
 
-    // Update sprite
-    this.charSprite.setTexture(`player_${id}`);
-    this.charSprite.play(`playerSwim_${id}`);
+    // Update sprite from spritesheet
+    this.charSprite.setTexture('characterSheet', ch.sheetFrame);
 
     // Update text
     this.charName.setText(ch.name);

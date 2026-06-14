@@ -1,10 +1,21 @@
 import { generateTextures } from '../utils/TextureGenerator.js';
 import { generateSounds } from '../utils/SoundGenerator.js';
 import { MusicPlayer } from '../utils/MusicPlayer.js';
+import characterSheet from '../images/sprite-sheet-character-selector.png';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('BootScene');
+  }
+
+  preload() {
+    // Character selector spritesheet: 4 columns x 5 rows
+    // 320px wide, 233px tall per frame
+    this.load.spritesheet('characterSheet', characterSheet, {
+      frameWidth: 320,
+      frameHeight: 233,
+      spacing: 0,
+    });
   }
 
   create() {

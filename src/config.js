@@ -132,6 +132,7 @@ export const CHARACTERS = {
               nucleus: 0xccddff,
               ribbon:  0x3399ff,
               tail:    0xddeeff },
+    sheetFrame: 0,
     specialConfig: {},
   },
   zip: {
@@ -149,6 +150,7 @@ export const CHARACTERS = {
               nucleus: 0xffb3dd,
               ribbon:  0xff44aa,
               tail:    0xff99dd },
+    sheetFrame: 4,
     specialConfig: { duration: 1000, cooldown: 8000, speedMult: 3.0 },
   },
   tank: {
@@ -166,6 +168,7 @@ export const CHARACTERS = {
               nucleus: 0xccaa66,
               ribbon:  0xcc9900,
               tail:    0xe6d2aa },
+    sheetFrame: 8,
     specialConfig: { ramDuration: 2000, ramCooldown: 10000 },
   },
   brainiac: {
@@ -182,7 +185,8 @@ export const CHARACTERS = {
     colors: { head:    0xfff4dd,
               nucleus: 0xffdd88,
               ribbon:  0xff9933,
-              tail:    0xffcc88 },              
+              tail:    0xffcc88 },
+    sheetFrame: 12,
     specialConfig: { durationMult: 1.5, scoreMult: 1.25 },
   },
   lucky: {
@@ -200,6 +204,7 @@ export const CHARACTERS = {
               nucleus: 0xccffcc,
               ribbon:  0x44cc44,
               tail:    0xccffdd },
+    sheetFrame: 16,
     specialConfig: { dropMult: 2.0, energyIntervalMult: 0.6 },
   },
 };
