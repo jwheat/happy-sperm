@@ -1,4 +1,5 @@
-import { GAME_WIDTH, GAME_HEIGHT, STAGES, PLAYER_LIVES } from '../config.js';
+import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
+import { startRun } from '../utils/RunState.js';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -19,8 +20,8 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0, 0);
 
     // Play appropriate music
-    const music = this.registry.get('music');
-    if (music) music.play(this.win ? 'victory' : 'gameOver');
+    const audio = this.registry.get('audio');
+    if (audio) audio.playMusic(this.win ? 'victory' : 'gameOver');
 
     if (this.win) {
       this.add.text(GAME_WIDTH / 2, 140, 'FERTILIZED!', {
@@ -101,11 +102,10 @@ export class GameOverScene extends Phaser.Scene {
     });
 
     this.handleEnter = () => {
-      if (this.win) {
-        this.scene.start('GameScene', { stage: 0, score: 0, lives: PLAYER_LIVES });
-      } else {
-        this.scene.start('GameScene', { stage: this.finalStage, score: 0, lives: PLAYER_LIVES });
-      }
+      const ch = CHARACTERS[this.characterId] || CHARACTERS.happy;
+      const stage = this.win ? 0 : this.finalStage;
+      startRun(this, { stage, character: this.characterId, lives: ch.lives });
+      this.scene.start('GameScene', { stage, score: 0, lives: ch.lives, character: this.characterId });
     };
     this.handleSpace = () => {
       this.scene.start('TitleScene');

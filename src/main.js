@@ -8,6 +8,8 @@ import { GameOverScene } from './scenes/GameOverScene.js';
 import { StageClearScene } from './scenes/StageClearScene.js';
 import { BonusRoundScene } from './scenes/BonusRoundScene.js';
 import { InstructionsScene } from './scenes/InstructionsScene.js';
+import { OptionsScene } from './scenes/OptionsScene.js';
+import { StageSelectScene } from './scenes/StageSelectScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -24,10 +26,16 @@ const config = {
       // debug: true,
     },
   },
-  scene: [BootScene, TitleScene, InstructionsScene, GameScene, HudScene, GameOverScene, StageClearScene, BonusRoundScene],
+  scene: [
+    BootScene, TitleScene, InstructionsScene, GameScene, HudScene,
+    GameOverScene, StageClearScene, BonusRoundScene, OptionsScene, StageSelectScene,
+  ],
 };
 
 const game = new Phaser.Game(config);
+
+// Dev-only handle for scripted verification; stripped from production builds.
+if (import.meta.env.DEV) window.__game = game;
 
 // Mute audio when tab loses focus, resume when it returns
 document.addEventListener('visibilitychange', () => {

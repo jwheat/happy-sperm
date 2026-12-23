@@ -1,6 +1,7 @@
 import { generateTextures } from '../utils/TextureGenerator.js';
 import { generateSounds } from '../utils/SoundGenerator.js';
-import { MusicPlayer } from '../utils/MusicPlayer.js';
+import { SaveManager } from '../utils/SaveManager.js';
+import { AudioManager } from '../utils/AudioManager.js';
 import characterSheet from '../images/sprite-sheet-character-selector.png';
 import characterIcons from '../images/ss-character-icons.png';
 
@@ -29,10 +30,14 @@ export class BootScene extends Phaser.Scene {
   create() {
     generateTextures(this);
 
-    // Create global music player
-    const music = new MusicPlayer();
-    music.init(this.sound.context);
-    this.registry.set('music', music);
+    // Global persistence + audio (music player is owned by AudioManager)
+    const save = new SaveManager();
+    this.registry.set('save', save);
+
+    const audio = new AudioManager(this);
+    this.registry.set('audio', audio);
+    // Kept for compatibility with any code still reading registry.get('music')
+    this.registry.set('music', audio.music);
 
     // Wait for both sounds and fonts before starting
     const fontsReady = Promise.all([

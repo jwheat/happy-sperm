@@ -14,11 +14,16 @@ export class MusicPlayer {
     this.nodes = [];
   }
 
-  init(audioContext) {
+  /**
+   * @param {AudioContext} audioContext
+   * @param {AudioNode} [destination] Optional bus (AudioManager's musicBus).
+   *   When supplied the bus owns the gain, so masterGain stays at 1.
+   */
+  init(audioContext, destination = null) {
     this.ctx = audioContext;
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0.35;
-    this.masterGain.connect(this.ctx.destination);
+    this.masterGain.gain.value = destination ? 1 : 0.35;
+    this.masterGain.connect(destination || this.ctx.destination);
   }
 
   /**

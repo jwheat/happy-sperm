@@ -14,6 +14,7 @@ Happy Sperm is a vertically-scrolling arcade shooter where you guide a determine
 - Speed/position-based scoring system — move higher on screen to go faster
 - Collectible power-ups and speed boosts
 - HUD with score, timer, and stage info
+- Star ratings, saved best times, high scores, stage select, and an options screen
 - Fully playable in any modern browser
 
 ## Getting Started
@@ -58,6 +59,17 @@ npm run package
 
 Builds and creates a versioned `.zip` file ready for upload (e.g. to itch.io).
 
+## Development / Multi-Model Handoff
+
+The implementation roadmap and live status live in `docs/`:
+
+- [`docs/PROGRESS.md`](docs/PROGRESS.md) — **start here**: live status, current phase, blockers, change log, decisions log, and how to hand off between models
+- [`docs/PHASES.md`](docs/PHASES.md) — full phased spec, architecture conventions, and acceptance criteria
+- [`docs/reports/`](docs/reports) — per-phase status reports plus a template for new ones
+
+When finishing a phase, update `docs/PROGRESS.md` and that phase's report, then run `npm run build`
+and a manual playthrough.
+
 ## Tech Stack
 
 - **Phaser 3.90** — game framework
@@ -69,16 +81,18 @@ Builds and creates a versioned `.zip` file ready for upload (e.g. to itch.io).
 ```
 src/
   main.js              # Phaser game config & entry point
-  config.js            # Game constants and tuning values
+  config.js            # Game constants, stage schema, enemy/powerup/character defs
   scenes/
-    BootScene.js        # Asset generation / preload
-    TitleScene.js       # Title screen
+    BootScene.js        # Asset generation / preload / global services
+    TitleScene.js       # Title screen & character select
     InstructionsScene.js
+    OptionsScene.js     # Volume, mute, effects, difficulty settings
+    StageSelectScene.js # Level map with best stars/times
     GameScene.js        # Core gameplay
     HudScene.js         # Score / timer overlay
-    StageClearScene.js  # Stage transition
+    StageClearScene.js  # Stage transition & star rating
     BonusRoundScene.js  # Bonus round
-    GameOverScene.js    # Game over screen
+    GameOverScene.js    # Game over / victory screen
   entities/
     Player.js
     Enemy.js
@@ -89,4 +103,13 @@ src/
     TextureGenerator.js # Procedural sprite generation
     SoundGenerator.js   # Procedural SFX via Web Audio
     MusicPlayer.js      # Real-time chiptune synthesizer
+    SaveManager.js      # localStorage: settings, records, unlocks
+    AudioManager.js     # Music/SFX buses, playback, volume & mute
+    RunState.js         # Transient per-run state in the game registry
+    Fx.js               # Shared visual feedback helpers
+    StageTheme.js       # Per-stage palette / background / parallax
+    SpawnDirector.js    # Stage-driven enemy spawning
+  ui/
+    TouchControls.js    # Mobile joystick & fire button
+docs/                   # PHASES.md, PROGRESS.md, reports/ (handoff docs)
 ```

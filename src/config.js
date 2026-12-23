@@ -16,6 +16,10 @@ export const PLAYER_INVULN_TIME = 2000;    // ms invulnerability after hit
 export const PLAYER_BULLET_SPEED = 450;
 
 // Enemies
+// `movement`, `attack`, `onDeath`, `armor`, `telegraph` and `weight` are the
+// data-driven behavior fields consumed by Enemy.js / SpawnDirector.js from
+// Phase 3 onward. The legacy flags (zigzag/chase/shoots/fireRate) remain so
+// current behavior is unchanged.
 export const ENEMY_TYPES = {
   WHITE_BLOOD_CELL: {
     key: 'whiteBloodCell',
@@ -23,6 +27,13 @@ export const ENEMY_TYPES = {
     speed: 80,
     score: 100,
     size: 20,
+    movement: 'drift',
+    attack: null,
+    onDeath: null,
+    armor: 0,
+    telegraph: false,
+    weight: 1,
+    minStage: 0,
   },
   ANTIBODY: {
     key: 'antibody',
@@ -30,6 +41,13 @@ export const ENEMY_TYPES = {
     speed: 150,
     score: 150,
     zigzag: true,
+    movement: 'zigzag',
+    attack: null,
+    onDeath: null,
+    armor: 0,
+    telegraph: false,
+    weight: 1,
+    minStage: 0,
   },
   RIVAL_SPERM: {
     key: 'rivalSperm',
@@ -37,6 +55,13 @@ export const ENEMY_TYPES = {
     speed: 100,
     score: 200,
     chase: true,
+    movement: 'chase',
+    attack: null,
+    onDeath: null,
+    armor: 0,
+    telegraph: false,
+    weight: 1,
+    minStage: 1,
   },
   MUCUS_BLOB: {
     key: 'mucusBlob',
@@ -46,6 +71,13 @@ export const ENEMY_TYPES = {
     size: 32,
     shoots: true,
     fireRate: 2000,
+    movement: 'drift',
+    attack: 'aimed',
+    onDeath: null,
+    armor: 0,
+    telegraph: false,
+    weight: 1,
+    minStage: 2,
   },
 };
 
@@ -55,22 +87,100 @@ export const MIN_SPAWN_INTERVAL = 400;
 export const SPAWN_INTERVAL_DECREASE = 50; // per level
 
 // Collectibles
+// `category`, `label`, `color` and `icon` let HUD/Instructions render from
+// config (Phase 8) and give Phase 4 a shape to add new powerups to.
 export const POWERUP_TYPES = {
-  ENERGY: { key: 'energy', score: 25 },
-  SPEED_BOOST: { key: 'speedBoost', duration: 5000 },
-  RAPID_FIRE: { key: 'rapidFire', duration: 5000, fireRate: 120 },
-  SHIELD: { key: 'shield', duration: 8000 },
-  TRIPLE_SHOT: { key: 'tripleShot', duration: 6000 },
+  ENERGY: {
+    key: 'energy', score: 25, category: 'instant', label: 'Energy',
+    color: 0xffff44, icon: 'energy',
+  },
+  SPEED_BOOST: {
+    key: 'speedBoost', duration: 5000, category: 'timed', label: 'Speed Boost',
+    color: 0x44ffff, icon: 'speedBoost',
+  },
+  RAPID_FIRE: {
+    key: 'rapidFire', duration: 5000, fireRate: 120, category: 'timed', label: 'Rapid Fire',
+    color: 0xff4444, icon: 'rapidFire',
+  },
+  SHIELD: {
+    key: 'shield', duration: 8000, category: 'timed', label: 'Shield',
+    color: 0x4488ff, icon: 'shieldPickup',
+  },
+  TRIPLE_SHOT: {
+    key: 'tripleShot', duration: 6000, category: 'timed', label: 'Triple Shot',
+    color: 0xff44ff, icon: 'tripleShot',
+  },
 };
 export const POWERUP_DROP_CHANCE = 0.25;
 export const ENERGY_SPAWN_INTERVAL = 3000;
 
+// Debris spawn pacing (declared before STAGES, which references them)
+export const DEBRIS_SPAWN_INTERVAL = 8000;   // ms between cloud spawns
+export const DEBRIS_MIN_SPAWN_INTERVAL = 5000;
+export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
+
 // Levels / stages
+//
+// Data-driven stage schema. `scrollSpeed`, `spawnRules.interval` and
+// `spawnRules.debrisInterval` replace the old stage-index arithmetic, so adding
+// stages no longer produces runaway difficulty. `enemyPool` and `hazards`
+// replace the hardcoded stage-index gating in GameScene.spawnEnemy() /
+// spawnDebrisCloud(). `parTime` / `starCriteria` are consumed by the rating
+// system (Phase 1); `theme` / `backgroundTile` / `musicTrack` / `boss` are
+// consumed by theming, audio and the finale in later phases.
 export const STAGES = [
-  { name: 'The Uterus', color: 0xff6688, bgColor: 0x330011, length: 180 },
-  { name: 'The Narrows', color: 0xff8866, bgColor: 0x331100, length: 180 },
-  { name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270 },
-  { name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120 },
+  {
+    name: 'The Uterus', color: 0xff6688, bgColor: 0x330011, length: 180,
+    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
+    scrollSpeed: SCROLL_SPEED,
+    spawnRules: {
+      interval: BASE_SPAWN_INTERVAL,
+      debrisInterval: DEBRIS_SPAWN_INTERVAL,
+      energyInterval: ENERGY_SPAWN_INTERVAL,
+      enemyPool: ['whiteBloodCell', 'antibody'],
+    },
+    hazards: [],
+    starCriteria: { kills2: 25, kills3: 50, parTime: 90 },
+  },
+  {
+    name: 'The Narrows', color: 0xff8866, bgColor: 0x331100, length: 180,
+    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
+    scrollSpeed: SCROLL_SPEED + SCROLL_SPEED_INCREMENT,
+    spawnRules: {
+      interval: BASE_SPAWN_INTERVAL - SPAWN_INTERVAL_DECREASE,
+      debrisInterval: DEBRIS_SPAWN_INTERVAL - DEBRIS_SPAWN_DECREASE,
+      energyInterval: ENERGY_SPAWN_INTERVAL,
+      enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm'],
+    },
+    hazards: ['SLOW'],
+    starCriteria: { kills2: 25, kills3: 50, parTime: 90 },
+  },
+  {
+    name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270,
+    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
+    scrollSpeed: SCROLL_SPEED + 2 * SCROLL_SPEED_INCREMENT,
+    spawnRules: {
+      interval: BASE_SPAWN_INTERVAL - 2 * SPAWN_INTERVAL_DECREASE,
+      debrisInterval: DEBRIS_SPAWN_INTERVAL - 2 * DEBRIS_SPAWN_DECREASE,
+      energyInterval: ENERGY_SPAWN_INTERVAL,
+      enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm', 'mucusBlob'],
+    },
+    hazards: ['SLOW', 'TURBULENT'],
+    starCriteria: { kills2: 25, kills3: 50, parTime: 135 },
+  },
+  {
+    name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120,
+    parTime: 60, theme: 'egg', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
+    scrollSpeed: SCROLL_SPEED + 3 * SCROLL_SPEED_INCREMENT,
+    spawnRules: {
+      interval: BASE_SPAWN_INTERVAL - 3 * SPAWN_INTERVAL_DECREASE,
+      debrisInterval: DEBRIS_SPAWN_INTERVAL - 3 * DEBRIS_SPAWN_DECREASE,
+      energyInterval: ENERGY_SPAWN_INTERVAL,
+      enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm', 'mucusBlob'],
+    },
+    hazards: ['SLOW', 'TURBULENT'],
+    starCriteria: { kills2: 25, kills3: 50, parTime: 60 },
+  },
 ];
 
 // Scoring
@@ -111,10 +221,6 @@ export const DEBRIS_CLOUD_TYPES = {
     minStage: 2,           // first appears in stage 2
   },
 };
-export const DEBRIS_SPAWN_INTERVAL = 8000;   // ms between cloud spawns
-export const DEBRIS_MIN_SPAWN_INTERVAL = 5000;
-export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
-
 // Characters
 export const CHARACTERS = {
   happy: {

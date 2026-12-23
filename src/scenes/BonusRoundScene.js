@@ -22,6 +22,7 @@ import {
 import { Player } from '../entities/Player.js';
 import { Bullet } from '../entities/Bullet.js';
 import { TouchControls } from '../ui/TouchControls.js';
+import { patchRunState } from '../utils/RunState.js';
 
 export class BonusRoundScene extends Phaser.Scene {
   constructor() {
@@ -40,6 +41,7 @@ export class BonusRoundScene extends Phaser.Scene {
   }
 
   create() {
+    this.audio = this.registry.get('audio');
     const stageIndex = Math.max(0, this.nextStage - 1);
     const stage = STAGES[stageIndex] || STAGES[0];
 
@@ -157,9 +159,7 @@ export class BonusRoundScene extends Phaser.Scene {
       if (this.touchControls) this.touchControls.destroy();
     });
 
-    if (this.cache.audio.exists('sfxPowerup')) {
-      this.sound.play('sfxPowerup', { volume: 0.3 });
-    }
+    this.audio.playSfx('sfxPowerup', { volume: 0.3 });
   }
 
   generateWave(index, wallColor) {
@@ -357,9 +357,7 @@ export class BonusRoundScene extends Phaser.Scene {
     bullet.birth = time;
     bullet.lifespan = 3000;
 
-    if (this.cache.audio.exists('sfxEnemyShoot')) {
-      this.sound.play('sfxEnemyShoot', { volume: 0.2 });
-    }
+    this.audio.playSfx('sfxEnemyShoot', { volume: 0.2 });
   }
 
   onBulletHitTurret(bullet, turret) {
@@ -383,9 +381,7 @@ export class BonusRoundScene extends Phaser.Scene {
       this.bonusScore += points;
       this.score += points;
 
-      if (this.cache.audio.exists('sfxExplosion')) {
-        this.sound.play('sfxExplosion', { volume: 0.4 });
-      }
+      this.audio.playSfx('sfxExplosion', { volume: 0.4 });
 
       this.showPoints(turret.x, turret.y, points);
     } else {
@@ -397,9 +393,7 @@ export class BonusRoundScene extends Phaser.Scene {
       this.bonusScore += points;
       this.score += points;
 
-      if (this.cache.audio.exists('sfxHit')) {
-        this.sound.play('sfxHit', { volume: 0.3 });
-      }
+      this.audio.playSfx('sfxHit', { volume: 0.3 });
 
       this.showPoints(turret.x, turret.y, points);
     }
@@ -452,18 +446,14 @@ export class BonusRoundScene extends Phaser.Scene {
         color: '#ffdd44',
       }).setOrigin(0.5).setDepth(20);
 
-      if (this.cache.audio.exists('sfxPowerup')) {
-        this.sound.play('sfxPowerup', { volume: 0.5 });
-      }
+      this.audio.playSfx('sfxPowerup', { volume: 0.5 });
     } else {
       this.cameras.main.shake(300, 0.01);
       this.explosionEmitter.emitParticleAt(this.player.x, this.player.y);
       this.player.setVisible(false);
       if (this.player.body) this.player.body.enable = false;
 
-      if (this.cache.audio.exists('sfxHit')) {
-        this.sound.play('sfxHit', { volume: 0.5 });
-      }
+      this.audio.playSfx('sfxHit', { volume: 0.5 });
 
       this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'BONUS ROUND OVER', {
         fontSize: '22px',
@@ -479,6 +469,14 @@ export class BonusRoundScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(20);
       }
     }
+
+    patchRunState(this, {
+      stage: this.nextStage,
+      score: this.score,
+      lives: this.lives,
+      totalTime: this.totalTime,
+      character: this.characterId,
+    });
 
     this.time.delayedCall(2000, () => {
       this.scene.start('GameScene', {

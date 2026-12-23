@@ -1,11 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES } from '../config.js';
-
-// Star rating thresholds — earn stars based on kills
-// 1 star: completed the stage
-// 2 stars: killed at least KILLS_2_STAR enemies
-// 3 stars: killed at least KILLS_3_STAR enemies
-const KILLS_2_STAR = 25;
-const KILLS_3_STAR = 50;
+import { patchRunState } from '../utils/RunState.js';
 
 export class StageClearScene extends Phaser.Scene {
   constructor() {
@@ -133,9 +127,13 @@ export class StageClearScene extends Phaser.Scene {
   }
 
   calculateStars() {
+    // Thresholds come from the stage config (single source of truth).
+    const criteria = (STAGES[this.nextStage - 1] || {}).starCriteria || {};
+    const kills2 = criteria.kills2 ?? 25;
+    const kills3 = criteria.kills3 ?? 50;
     const kills = this.stats.enemiesKilled || 0;
-    if (kills >= KILLS_3_STAR) return 3;
-    if (kills >= KILLS_2_STAR) return 2;
+    if (kills >= kills3) return 3;
+    if (kills >= kills2) return 2;
     return 1;
   }
 
@@ -188,6 +186,14 @@ export class StageClearScene extends Phaser.Scene {
       totalTime: this.totalTime,
       character: this.characterId,
     };
+
+    patchRunState(this, {
+      stage: this.nextStage,
+      score: this.score,
+      lives: this.lives,
+      totalTime: this.totalTime,
+      character: this.characterId,
+    });
 
     // Bonus round between stages (not before the final stage)
     if (this.nextStage < STAGES.length) {

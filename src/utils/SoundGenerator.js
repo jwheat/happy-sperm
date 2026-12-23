@@ -5,15 +5,6 @@
 export function generateSounds(scene) {
   const audioCtx = scene.sound.context;
 
-  // Helper: render an offline buffer from a builder function
-  function createSound(duration, sampleRate, builder) {
-    const offline = new OfflineAudioContext(1, sampleRate * duration, sampleRate);
-    builder(offline);
-    return offline.startRendering().then((buffer) => {
-      scene.cache.audio.add(arguments[3], buffer);
-    });
-  }
-
   const promises = [];
 
   // --- Player shoot: short bright "pew" ---

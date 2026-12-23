@@ -1,4 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS } from '../config.js';
+import { startRun } from '../utils/RunState.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -8,6 +9,7 @@ export class TitleScene extends Phaser.Scene {
   create() {
     this.selectedIndex = 0;
     this.charCenterX = GAME_WIDTH / 2;
+    this.audio = this.registry.get('audio');
 
     // Scrolling background
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile')
@@ -107,14 +109,31 @@ export class TitleScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
+    // Secondary links (above the main buttons, below the character card)
+    const linkY = btnY - 45;
+    const linkStyle = { fontSize: '12px', fontFamily: 'Bungee', color: '#88ffcc' };
+
+    const optionsLink = this.add.text(GAME_WIDTH / 2 - 80, linkY, 'OPTIONS (O)', linkStyle)
+      .setOrigin(0.5).setInteractive({ useHandCursor: true });
+    optionsLink.on('pointerdown', () => this.scene.start('OptionsScene'));
+    optionsLink.on('pointerover', () => optionsLink.setColor('#ffffff'));
+    optionsLink.on('pointerout', () => optionsLink.setColor('#88ffcc'));
+
+    const stagesLink = this.add.text(GAME_WIDTH / 2 + 80, linkY, 'STAGES (S)', linkStyle)
+      .setOrigin(0.5).setInteractive({ useHandCursor: true });
+    stagesLink.on('pointerdown', () => this.scene.start('StageSelectScene'));
+    stagesLink.on('pointerover', () => stagesLink.setColor('#ffffff'));
+    stagesLink.on('pointerout', () => stagesLink.setColor('#88ffcc'));
+
     // Start title music
-    const music = this.registry.get('music');
-    if (music) music.play('title');
+    if (this.audio) this.audio.playMusic('title');
 
     // Input
     this.input.keyboard.on('keydown-ENTER', this.startGame, this);
     this.input.keyboard.on('keydown-SPACE', this.startGame, this);
     this.input.keyboard.on('keydown-H', this.showInstructions, this);
+    this.input.keyboard.on('keydown-O', this.showOptions, this);
+    this.input.keyboard.on('keydown-S', this.showStageSelect, this);
     this.input.keyboard.on('keydown-LEFT', this.prevChar, this);
     this.input.keyboard.on('keydown-RIGHT', this.nextChar, this);
     this.input.keyboard.on('keydown-A', this.prevChar, this);
@@ -142,6 +161,8 @@ export class TitleScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-ENTER', this.startGame, this);
       this.input.keyboard.off('keydown-SPACE', this.startGame, this);
       this.input.keyboard.off('keydown-H', this.showInstructions, this);
+      this.input.keyboard.off('keydown-O', this.showOptions, this);
+      this.input.keyboard.off('keydown-S', this.showStageSelect, this);
       this.input.keyboard.off('keydown-LEFT', this.prevChar, this);
       this.input.keyboard.off('keydown-RIGHT', this.nextChar, this);
       this.input.keyboard.off('keydown-A', this.prevChar, this);
@@ -354,9 +375,7 @@ export class TitleScene extends Phaser.Scene {
         duration: 400,
         ease: 'Back.easeOut',
       });
-      if (this.cache.audio.exists('sfxSwoosh')) {
-        this.sound.play('sfxSwoosh', { volume: 0.4 });
-      }
+      this.audio.playSfx('sfxSwoosh', { volume: 0.4 });
     }
   }
 
@@ -388,6 +407,7 @@ export class TitleScene extends Phaser.Scene {
   startGame() {
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
+    startRun(this, { stage: 0, character: id, lives: ch.lives });
     this.scene.start('GameScene', {
       stage: 0,
       score: 0,
@@ -398,6 +418,14 @@ export class TitleScene extends Phaser.Scene {
 
   showInstructions() {
     this.scene.start('InstructionsScene');
+  }
+
+  showOptions() {
+    this.scene.start('OptionsScene');
+  }
+
+  showStageSelect() {
+    this.scene.start('StageSelectScene');
   }
 
   update() {

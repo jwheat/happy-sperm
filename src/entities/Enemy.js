@@ -84,9 +84,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       // Play dive sound once when chaser appears on screen
       if (!this.playedDiveSound && this.y > 0) {
         this.playedDiveSound = true;
-        if (this.scene.cache.audio.exists('sfxDive')) {
-          this.scene.sound.play('sfxDive', { volume: 0.3 });
-        }
+        this.scene.audio.playSfx('sfxDive', { volume: 0.3 });
       }
     }
 
@@ -124,9 +122,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     );
     bullet.birth = this.scene.time.now;
     bullet.lifespan = 2500;
-    if (this.scene.cache.audio.exists('sfxEnemyShoot')) {
-      this.scene.sound.play('sfxEnemyShoot', { volume: 0.25 });
-    }
+    this.scene.audio.playSfx('sfxEnemyShoot', { volume: 0.25 });
   }
 
   takeDamage(amount = 1) {

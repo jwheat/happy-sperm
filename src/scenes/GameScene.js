@@ -2,16 +2,11 @@ import {
   GAME_WIDTH,
   GAME_HEIGHT,
   SCROLL_SPEED,
-  SCROLL_SPEED_INCREMENT,
   SCROLL_SPEED_BOOST_MULT,
   SCROLL_POSITION_BONUS,
   PLAYER_LIVES,
   BULLET_POOL_SIZE,
   ENEMY_BULLET_POOL_SIZE,
-  ENEMY_TYPES,
-  BASE_SPAWN_INTERVAL,
-  MIN_SPAWN_INTERVAL,
-  SPAWN_INTERVAL_DECREASE,
   POWERUP_TYPES,
   POWERUP_DROP_CHANCE,
   ENERGY_SPAWN_INTERVAL,
@@ -23,9 +18,6 @@ import {
   TUBE_MAX_WIDTH,
   TUBE_SEGMENT_HEIGHT,
   DEBRIS_CLOUD_TYPES,
-  DEBRIS_SPAWN_INTERVAL,
-  DEBRIS_MIN_SPAWN_INTERVAL,
-  DEBRIS_SPAWN_DECREASE,
   CHARACTERS,
 } from '../config.js';
 
@@ -35,6 +27,9 @@ import { Enemy } from '../entities/Enemy.js';
 import { Collectible } from '../entities/Collectible.js';
 import { DebrisCloud } from '../entities/DebrisCloud.js';
 import { TouchControls } from '../ui/TouchControls.js';
+import { StageTheme } from '../utils/StageTheme.js';
+import { SpawnDirector } from '../utils/SpawnDirector.js';
+import { getRunState, patchRunState } from '../utils/RunState.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -42,35 +37,48 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.currentStage = data.stage || 0;
-    this.score = data.score || 0;
-    this.lives = data.lives ?? PLAYER_LIVES;
-    this.characterId = data.character || 'happy';
+    const run = getRunState(this);
+    this.currentStage = data.stage ?? run.stage ?? 0;
+    this.score = data.score ?? run.score ?? 0;
+    this.lives = data.lives ?? run.lives ?? PLAYER_LIVES;
+    this.characterId = data.character || run.character || 'happy';
     this.characterDef = CHARACTERS[this.characterId] || CHARACTERS.happy;
     this.stageTimer = 0;        // speed-adjusted timer (drives progress bar / stage completion)
     this.realStageTime = 0;      // real wall-clock time for current stage
-    this.totalTime = data.totalTime || 0; // cumulative real time across stages
+    this.totalTime = data.totalTime ?? run.totalTime ?? 0; // cumulative real time across stages
     this.gameOver = false;
     this.stageComplete = false;
     this.effectiveScrollSpeed = 0; // updated each frame
+
+    // Keep the shared run state in sync with the scene payload that won.
+    patchRunState(this, {
+      stage: this.currentStage,
+      score: this.score,
+      lives: this.lives,
+      totalTime: this.totalTime,
+      character: this.characterId,
+    });
 
     // Stage stats
     this.stageStats = {
       enemiesKilled: 0,
       powerupsCollected: 0,
       distanceTraveled: 0,
-      stageStartScore: data.score || 0,
+      stageStartScore: this.score,
     };
   }
 
   create() {
     const stage = STAGES[this.currentStage] || STAGES[0];
-    this.scrollSpeed = SCROLL_SPEED + this.currentStage * SCROLL_SPEED_INCREMENT;
+    this.stageConfig = stage;
+    this.scrollSpeed = stage.scrollSpeed ?? SCROLL_SPEED;
+    this.save = this.registry.get('save');
+    this.audio = this.registry.get('audio');
 
-    // Background
-    this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile')
-      .setOrigin(0, 0)
-      .setDepth(-2);
+    // Background + per-stage theming (Phase 2 adds parallax layers)
+    this.stageTheme = new StageTheme(this, stage, this.currentStage);
+    this.bg = this.stageTheme.createBackground();
+    this.stageTheme.createParallax();
 
     // Tube walls (organic tube boundaries)
     this.wallSegments = [];
@@ -185,18 +193,17 @@ export class GameScene extends Phaser.Scene {
       this
     );
 
-    // Spawn timers
-    this.spawnTimer = 0;
-    this.spawnInterval = Math.max(
-      MIN_SPAWN_INTERVAL,
-      BASE_SPAWN_INTERVAL - this.currentStage * SPAWN_INTERVAL_DECREASE
+    // Spawn director (stage-driven; reproduces baseline pacing in Phase 0)
+    this.spawnDirector = new SpawnDirector(
+      this, stage, this.currentStage, getRunState(this).difficulty
     );
+
+    // Other spawn timers
+    const rules = stage.spawnRules || {};
+    this.energySpawnInterval = rules.energyInterval ?? ENERGY_SPAWN_INTERVAL;
+    this.debrisSpawnInterval = rules.debrisInterval ?? 8000;
     this.energyTimer = 0;
     this.debrisTimer = 0;
-    this.debrisSpawnInterval = Math.max(
-      DEBRIS_MIN_SPAWN_INTERVAL,
-      DEBRIS_SPAWN_INTERVAL - this.currentStage * DEBRIS_SPAWN_DECREASE
-    );
     this.playerInZone = null; // track current zone for HUD events
 
     // Stage name display
@@ -211,8 +218,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Start game music
-    const music = this.registry.get('music');
-    if (music) music.play('game');
+    if (this.audio) this.audio.playMusic(stage.musicTrack || 'game');
 
     // Egg for final stage
     this.egg = null;
@@ -225,6 +231,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.input.keyboard.removeAllKeys(true);
       if (this.touchControls) this.touchControls.destroy();
+      if (this.stageTheme) this.stageTheme.destroy();
     });
   }
 
@@ -263,8 +270,9 @@ export class GameScene extends Phaser.Scene {
 
     this.effectiveScrollSpeed = this.scrollSpeed * positionMult * boostMult * zoneMult;
 
-    // Scroll background
+    // Scroll background and themed parallax layers
     this.bg.tilePositionY -= this.effectiveScrollSpeed * (delta / 1000);
+    this.stageTheme.update(this.effectiveScrollSpeed, delta);
 
     // Stage timer — advances faster with higher scroll speed (drives progress/completion)
     const speedRatio = this.effectiveScrollSpeed / this.scrollSpeed;
@@ -308,16 +316,12 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Spawn enemies
-    this.spawnTimer += delta;
-    if (this.spawnTimer >= this.spawnInterval && !this.stageComplete) {
-      this.spawnEnemy();
-      this.spawnTimer = 0;
-    }
+    this.spawnDirector.update(delta, this.stageComplete);
 
     // Spawn energy pickups (Lucky gets them faster)
     const energyInterval = this.characterId === 'lucky'
-      ? ENERGY_SPAWN_INTERVAL * this.characterDef.specialConfig.energyIntervalMult
-      : ENERGY_SPAWN_INTERVAL;
+      ? this.energySpawnInterval * this.characterDef.specialConfig.energyIntervalMult
+      : this.energySpawnInterval;
     this.energyTimer += delta;
     if (this.energyTimer >= energyInterval) {
       this.spawnCollectible('energy');
@@ -374,8 +378,7 @@ export class GameScene extends Phaser.Scene {
     const g = this.tubeGraphics;
     g.clear();
 
-    const stage = STAGES[this.currentStage] || STAGES[0];
-    const wallColor = stage.color;
+    const wallColor = this.stageTheme.wallColor;
 
     // Left wall
     g.fillStyle(wallColor, 0.8);
@@ -413,15 +416,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   // --- Spawning ---
-  spawnEnemy() {
-    // Pick a random enemy type based on stage
-    const typeKeys = Object.values(ENEMY_TYPES);
-    let available = [typeKeys[0], typeKeys[1]]; // WBC and antibody always
-
-    if (this.currentStage >= 1) available.push(typeKeys[2]); // rival sperm
-    if (this.currentStage >= 2) available.push(typeKeys[3]); // mucus blob
-
-    const type = Phaser.Utils.Array.GetRandom(available);
+  spawnEnemy(typeKey = null) {
+    const type = typeKey || this.spawnDirector.selectEnemyType();
     const x = Phaser.Math.Between(
       this.currentTubeLeft + 30,
       this.currentTubeRight - 30
@@ -431,10 +427,10 @@ export class GameScene extends Phaser.Scene {
     // Reuse or create enemy
     let enemy = this.enemies.getFirstDead(false);
     if (enemy) {
-      enemy.init(x, y, type.key, this.scrollSpeed);
+      enemy.init(x, y, type, this.scrollSpeed);
     } else {
-      enemy = new Enemy(this, x, y, type.key);
-      enemy.init(x, y, type.key, this.scrollSpeed);
+      enemy = new Enemy(this, x, y, type);
+      enemy.init(x, y, type, this.scrollSpeed);
       this.enemies.add(enemy);
     }
   }
@@ -461,7 +457,9 @@ export class GameScene extends Phaser.Scene {
       : POWERUP_DROP_CHANCE;
     if (Math.random() > dropChance) return;
 
-    const types = ['speedBoost', 'rapidFire', 'shieldPickup', 'tripleShot'];
+    const types = Object.values(POWERUP_TYPES)
+      .filter((p) => p.category === 'timed')
+      .map((p) => p.icon);
     const type = Phaser.Utils.Array.GetRandom(types);
     let collectible = this.collectibles.getFirstDead(false);
     if (collectible) {
@@ -474,8 +472,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnDebrisCloud() {
-    // Pick available cloud types based on current stage
-    const available = Object.keys(DEBRIS_CLOUD_TYPES).filter(
+    // Stage config is authoritative; fall back to the legacy minStage filter.
+    const available = this.stageConfig.hazards || Object.keys(DEBRIS_CLOUD_TYPES).filter(
       (key) => this.currentStage >= DEBRIS_CLOUD_TYPES[key].minStage
     );
     if (available.length === 0) return;
@@ -537,6 +535,7 @@ export class GameScene extends Phaser.Scene {
       points = Math.floor(points * this.characterDef.specialConfig.scoreMult);
     }
     this.score += points;
+    patchRunState(this, { score: this.score });
     this.events.emit('scoreChanged', this.score);
   }
 
@@ -550,9 +549,7 @@ export class GameScene extends Phaser.Scene {
     if (dead) {
       // Explosion
       this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
-      if (this.cache.audio.exists('sfxExplosion')) {
-        this.sound.play('sfxExplosion', { volume: 0.4 });
-      }
+      this.audio.playSfx('sfxExplosion', { volume: 0.4 });
 
       // Score
       this.addScore(enemy.scoreValue);
@@ -589,9 +586,7 @@ export class GameScene extends Phaser.Scene {
 
     // Kill the enemy on collision
     this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
-    if (this.cache.audio.exists('sfxExplosion')) {
-      this.sound.play('sfxExplosion', { volume: 0.4 });
-    }
+    this.audio.playSfx('sfxExplosion', { volume: 0.4 });
     this.addScore(isRamming ? enemy.scoreValue : Math.floor(enemy.scoreValue / 2));
     enemy.setActive(false);
     enemy.setVisible(false);
@@ -607,45 +602,35 @@ export class GameScene extends Phaser.Scene {
     switch (type) {
       case 'energy':
         this.addScore(SCORE_ENERGY);
-        if (this.cache.audio.exists('sfxPickup')) {
-          this.sound.play('sfxPickup', { volume: 0.4 });
-        }
+        this.audio.playSfx('sfxPickup', { volume: 0.4 });
         break;
       case 'speedBoost':
         player.activatePowerup('speedBoost');
         this.events.emit('showMessage', 'Speed Boost!');
         this.events.emit('powerupChanged', 'speedBoost', true);
         this.stageStats.powerupsCollected++;
-        if (this.cache.audio.exists('sfxPowerup')) {
-          this.sound.play('sfxPowerup', { volume: 0.4 });
-        }
+        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
         break;
       case 'rapidFire':
         player.activatePowerup('rapidFire');
         this.events.emit('showMessage', 'Rapid Fire!');
         this.events.emit('powerupChanged', 'rapidFire', true);
         this.stageStats.powerupsCollected++;
-        if (this.cache.audio.exists('sfxPowerup')) {
-          this.sound.play('sfxPowerup', { volume: 0.4 });
-        }
+        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
         break;
       case 'shieldPickup':
         player.activatePowerup('shield');
         this.events.emit('showMessage', 'Shield Active!');
         this.events.emit('powerupChanged', 'shield', true);
         this.stageStats.powerupsCollected++;
-        if (this.cache.audio.exists('sfxPowerup')) {
-          this.sound.play('sfxPowerup', { volume: 0.4 });
-        }
+        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
         break;
       case 'tripleShot':
         player.activatePowerup('tripleShot');
         this.events.emit('showMessage', 'Triple Shot!');
         this.events.emit('powerupChanged', 'tripleShot', true);
         this.stageStats.powerupsCollected++;
-        if (this.cache.audio.exists('sfxPowerup')) {
-          this.sound.play('sfxPowerup', { volume: 0.4 });
-        }
+        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
         break;
     }
   }
@@ -655,6 +640,7 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = true;
 
     this.addScore(SCORE_STAGE_CLEAR * 5); // Big bonus for winning
+    patchRunState(this, { score: this.score, totalTime: this.totalTime });
     this.events.emit('showMessage', 'FERTILIZED!');
 
     // Victory flash
@@ -674,11 +660,10 @@ export class GameScene extends Phaser.Scene {
 
   playerHit() {
     this.explosionEmitter.emitParticleAt(this.player.x, this.player.y);
-    if (this.cache.audio.exists('sfxHit')) {
-      this.sound.play('sfxHit', { volume: 0.5 });
-    }
+    this.audio.playSfx('sfxHit', { volume: 0.5 });
     this.player.die();
     this.lives--;
+    patchRunState(this, { lives: this.lives });
     this.events.emit('livesChanged', this.lives);
     this.cameras.main.shake(200, 0.01);
 
@@ -708,6 +693,15 @@ export class GameScene extends Phaser.Scene {
     this.addScore(SCORE_STAGE_CLEAR);
     this.events.emit('showMessage', `${STAGES[this.currentStage].name} cleared!`);
     this.cameras.main.flash(500, 255, 255, 200);
+
+    // Unlock the next stage for StageSelectScene and carry run state forward.
+    if (this.save) this.save.unlockStage(this.currentStage + 1);
+    patchRunState(this, {
+      stage: this.currentStage + 1,
+      score: this.score,
+      lives: this.lives,
+      totalTime: this.totalTime,
+    });
 
     this.scene.stop('HudScene');
     this.scene.start('StageClearScene', {

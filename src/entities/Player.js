@@ -197,14 +197,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.spawnBullet(bulletGroup, -this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
       // Right angled
       this.spawnBullet(bulletGroup, this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
-      if (this.scene.cache.audio.exists('sfxTripleShoot')) {
-        this.scene.sound.play('sfxTripleShoot', { volume: 0.5 });
-      }
+      this.scene.audio.playSfx('sfxTripleShoot', { volume: 0.5 });
     } else {
       this.spawnBullet(bulletGroup, 0, -this.bulletSpeed);
-      if (this.scene.cache.audio.exists('sfxShoot')) {
-        this.scene.sound.play('sfxShoot', { volume: 0.5 });
-      }
+      this.scene.audio.playSfx('sfxShoot', { volume: 0.5 });
     }
   }
 
