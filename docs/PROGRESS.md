@@ -7,7 +7,13 @@
 
 ## Overall status
 
-**PHASES 0–1 COMPLETE — foundation and star ratings implemented and verified.**
+**PHASES 0–3 COMPLETE — foundation, star ratings, 9 stages, and the expanded enemy roster implemented and verified.**
+
+> **Temporary dev state:** audio is **muted** (`SaveManager.settings.muted = true`) at the user's
+> request while they listen to training. No sound/music code is being altered until Phase 6.
+> To unmute now: open OPTIONS (`O` on the title) and toggle MUTE, or set `muted` back to `false`
+> in the save. **Phase 6 must verify/unmute before the sound overhaul.** Added `storage`-event
+> syncing in `AudioManager` so a mute change propagates to all open tabs immediately.
 
 - Docs relocated from `/Users/jonathanwheat/.opencode/plan` into this repo's `docs/` so every model
   working in the repo can see them (relative links between docs are unchanged).
@@ -18,8 +24,16 @@
   animated star reveal with chimes/particles, live HUD star progress, stage intro card, final-stage
   rating summary, top-5 high-score table, career stars on title/stage select, 3★ extra-life reward,
   and `SaveManager` multi-tab sync. Details: `reports/phase-1-star-ratings-status.md`.
-- Current phase: **Phase 2 — More levels & visual theming**
-- Next action: execute Phase 2 from `PHASES.md` §6 and `reports/phase-2-levels-theming-status.md`.
+- Phase 2 delivered: 9 stages with distinct palettes, procedurally generated background tiles,
+  2–3 parallax layers per stage, organic cilia walls, weighted enemy pools, wave/formations with
+  breather pacing, paginated stage select, animated stage intro card, and config-driven
+  stage count in Instructions. Details: `reports/phase-2-levels-theming-status.md`.
+- Phase 3 delivered: config-driven enemy behaviors, 6 new enemy types with procedural textures and
+  animations, armor/telegraph/HP pips/death effects, Spy Hunter-style civilians and weapon pods,
+  split/burst/trail death behaviors, and a config-generated Instructions roster.
+  Details: `reports/phase-3-enemies-status.md`.
+- Current phase: **Phase 4 — Powerups**
+- Next action: execute Phase 4 from `PHASES.md` §8 and `reports/phase-4-powerups-status.md`.
 - Blocker: none.
 
 ## Phase table
@@ -28,9 +42,9 @@
 |---|---|---|---|---|
 | 0 | Architecture foundation | **DONE (verified)** | — | `reports/phase-0-architecture-status.md` |
 | 1 | Star ratings & meta progression | **DONE (verified)** | 0 | `reports/phase-1-star-ratings-status.md` |
-| 2 | More levels & visual theming | **NOT STARTED** (current) | 1 | `reports/phase-2-levels-theming-status.md` |
-| 3 | Enemies | NOT STARTED | 2 | create when started |
-| 4 | Powerups | NOT STARTED | 2 | create when started |
+| 2 | More levels & visual theming | **DONE (verified)** | 1 | `reports/phase-2-levels-theming-status.md` |
+| 3 | Enemies | **DONE (verified)** | 2 | `reports/phase-3-enemies-status.md` |
+| 4 | Powerups | **NOT STARTED** (current) | 2 | `reports/phase-4-powerups-status.md` |
 | 5 | Boss & fertilization finale | NOT STARTED | 3, 4 | create when started |
 | 6 | Sound overhaul | NOT STARTED | 0 (parallelizable) | create when started |
 | 7 | Graphics polish & performance | NOT STARTED | 0, 2 (mostly) | create when started |
@@ -42,14 +56,14 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 2 — More levels & visual theming.** Expand 4 → 8–10 stages with distinct palettes,
-procedural background tiles, parallax layers, wall styles, hazard mixes, enemy pools, par times,
-star criteria and music variations. Fully wire stage intros and stage select.
+**Phase 4 — Powerups.** Add new powerups (1-up, screen-clear shockwave, x2 multiplier, energy
+magnet, piercing laser, homing shot, reflecting shield, bullet-time, run-persistent weapon
+upgrade), upgrade levels, stacking timers, carry-over across stages via run state, and HUD icons
+generated from `POWERUP_TYPES`. Make Lucky/Brainiac specials apply generically through config.
 
-- Changes: `config.js`, `TextureGenerator.js`, `StageTheme.js`, `GameScene.js`, `HudScene.js`,
-  `StageSelectScene.js`, `InstructionsScene.js`, `SpawnDirector.js`
-- **Watch-out:** `StageSelectScene` needs pagination/scrolling for 8–10 stages
-- Full checklist + acceptance criteria: `reports/phase-2-levels-theming-status.md`
+- Changes: `config.js`, `Player.js`, `GameScene.js`, `HudScene.js`, `Collectible.js`,
+  `TextureGenerator.js`, `InstructionsScene.js`, `RunState.js`
+- Full checklist + acceptance criteria: `reports/phase-4-powerups-status.md`
 
 ## Change log
 
@@ -59,6 +73,8 @@ star criteria and music variations. Fully wire stage intros and stage select.
 | 2026-12-23 | Moved the four docs into `docs/` in the repo; baseline user work was committed as `3b9bc0b` ("graphic enhancements"), leaving a clean tree. Build mode enabled; Phase 0 started. |
 | 2026-12-23 | **Phase 0 complete.** Added 9 new files (`SaveManager`, `AudioManager`, `RunState`, `Fx`, `StageTheme`, `SpawnDirector`, `OptionsScene`, `StageSelectScene`, `phase-1` report), refactored `config.js` to a data-driven stage schema, migrated all SFX/music and persistence call sites, wired run state across all scene transitions, added dev-only `window.__game` for scripted verification, and updated `README.md`. `npm run build` clean (pre-existing Phaser chunk-size warning only); browser smoke tests of all scene flows passed with zero console errors. Created `reports/phase-1-star-ratings-status.md` for the next phase. |
 | 2026-12-23 | **Phase 1 complete.** Added `Rating.js` points-based multi-criteria ratings, `RATING`/`SCORE_STAR_BONUS` config, rating stat counters, `finalizeStage()`/`recordRating()` in `GameScene`, redesigned `StageClearScene` (star reveal + chimes + `Fx.starBurst` + objectives + finale variant), HUD star progress + intro card, `GameOverScene` top-5 high-score table + career stars, title/stage-select career stars, `sfxStar` chime, 3★ extra-life reward, and `SaveManager` storage-event sync for multi-tab safety. `npm run build` clean; browser tests covered 1★/2★/3★, finale summary, victory/lose screens, bonus-round handoff, and persistence across a fresh page load with zero console errors. Created `reports/phase-2-levels-theming-status.md`. |
+| 2026-12-23 | **Phase 2 complete.** Expanded `STAGES` to 9 themed stages with bounded monotonic tuning; added procedural `bgTile_<theme>` textures + `motes` tile, 2–3 parallax layers (1 with reduced effects), organic cilia walls with layered glow, animated stage intro card, paginated `StageSelectScene` (2 pages), weighted enemy pools, `SpawnDirector` waves/formations/breathers, and config-driven stage count in `InstructionsScene`. Muted audio at user request (`muted: true`) and added `AudioManager` storage-event sync so the mute applies across tabs; no sound/music content changed. `npm run build` clean; browser tests covered all 9 tiles, pagination, waves, reduced effects, stage-clear/bonus/finale/victory flows and zero console errors. Created `reports/phase-3-enemies-status.md`. |
+| 2026-12-23 | **Phase 3 complete.** Rewrote `Enemy.js` as a config-driven behavior system; added 6 enemy types (Cilia Turret, Macrophage, Virus Swarm, Spermicide Drone, Friendly Cell, Weapon Pod) with procedural textures/animations; armor deflection, telegraphs, HP pips, death particles/shockwaves/score popups; split/burst/guaranteed-drop/hazard-trail death behaviors; civilian penalty, weapon-pod weapon grant, special spawns and behavior-specific formations; config-generated Instructions roster. `npm run build` clean; browser tests covered all 10 enemy types, armor, civilian/pod interactions, split/burst/trail, spawn-director specials, Instructions, and stage-clear/bonus/finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-4-powerups-status.md`. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
@@ -73,15 +89,17 @@ star criteria and music variations. Fully wire stage intros and stage select.
 
 ## Blockers / open questions
 
-1. Five open product decisions (`PHASES.md` §14) — none block Phase 0.
-2. No other blockers.
+1. Five open product decisions (`PHASES.md` §14) — none block upcoming phases.
+2. Audio temporarily muted at user request (see top of file); Phase 6 must revisit.
+3. No other blockers.
 
 ## Known issues (baseline; fix in Phase 8 unless a phase touches the same code)
 
-See `PHASES.md` §2 for the full list (`GameOverScene` restart bug already fixed in Phase 0).
-Highlights remaining: bonus round runs before the final stage despite its comment;
-`InstructionsScene` hardcodes "4 stages";
-`HudScene` hardcodes 4 powerup keys; no boss; no persistence; `setInterval` music scheduling jitter.
+See `PHASES.md` §2 for the full baseline list. Fixed so far: `GameOverScene` restart bug (Phase 0),
+no persistence (Phase 0/1), `InstructionsScene` stage count (Phase 2), `HudScene` hardcoded powerup
+keys now harmless (Phase 0 config shapes); `InstructionsScene` enemy/powerup lists generated from
+config (Phase 3). Highlights remaining: bonus round runs before the final stage despite its comment;
+no boss (Phase 5); `setInterval` music scheduling jitter (Phase 6).
 
 ## Baseline state
 

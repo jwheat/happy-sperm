@@ -1,4 +1,4 @@
-import { GAME_WIDTH, GAME_HEIGHT, ENEMY_TYPES, POWERUP_TYPES } from '../config.js';
+import { GAME_WIDTH, GAME_HEIGHT, ENEMY_TYPES, POWERUP_TYPES, STAGES } from '../config.js';
 
 export class InstructionsScene extends Phaser.Scene {
   constructor() {
@@ -45,54 +45,45 @@ export class InstructionsScene extends Phaser.Scene {
     y += 18;
     this.add.text(GAME_WIDTH / 2, y, 'Move up to scroll faster  •  Collect powerups to survive', dimStyle).setOrigin(0.5);
 
-    // Enemies section
+    // Enemies section — generated from ENEMY_TYPES (two compact columns)
     y += 35;
     this.add.text(GAME_WIDTH / 2, y, 'ENEMIES', {
       fontSize: '14px', fontFamily: 'Bungee', color: '#ff4444',
     }).setOrigin(0.5);
-    y += 25;
 
-    const enemies = [
-      { key: 'whiteBloodCell', name: 'White Blood Cell', desc: 'Tough, slow drifter', hp: ENEMY_TYPES.WHITE_BLOOD_CELL.hp, score: ENEMY_TYPES.WHITE_BLOOD_CELL.score },
-      { key: 'antibody', name: 'Antibody', desc: 'Fast zigzag pattern', hp: ENEMY_TYPES.ANTIBODY.hp, score: ENEMY_TYPES.ANTIBODY.score },
-      { key: 'rivalSperm', name: 'Rival Sperm', desc: 'Chases you down', hp: ENEMY_TYPES.RIVAL_SPERM.hp, score: ENEMY_TYPES.RIVAL_SPERM.score },
-      { key: 'mucusBlob', name: 'Mucus Blob', desc: 'Tanky, shoots back', hp: ENEMY_TYPES.MUCUS_BLOB.hp, score: ENEMY_TYPES.MUCUS_BLOB.score },
-    ];
+    const enemyNameStyle = { fontSize: '10px', fontFamily: 'monospace', color: '#ffffff' };
+    const enemyDescStyle = { fontSize: '9px', fontFamily: 'monospace', color: '#888888' };
 
-    enemies.forEach((e) => {
-      this.add.image(40, y, e.key).setScale(0.8).setOrigin(0.5);
-      this.add.text(65, y - 8, e.name, labelStyle).setOrigin(0, 0);
-      this.add.text(65, y + 7, e.desc, dimStyle).setOrigin(0, 0);
-      this.add.text(GAME_WIDTH - 20, y - 8, `${e.score} pts`, scoreStyle).setOrigin(1, 0);
-      this.add.text(GAME_WIDTH - 20, y + 7, `HP: ${e.hp}`, dimStyle).setOrigin(1, 0);
-      y += 40;
+    Object.values(ENEMY_TYPES).forEach((e, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 16 + col * 240;
+      const ey = 190 + row * 34;
+      this.add.image(x + 12, ey, e.key).setScale(0.5).setOrigin(0.5);
+      this.add.text(x + 26, ey - 9, e.name, enemyNameStyle).setOrigin(0, 0);
+      this.add.text(x + 26, ey + 5, `${e.desc}  HP ${e.hp}`, enemyDescStyle).setOrigin(0, 0);
+      this.add.text(x + 210, ey - 9,
+        e.friendly ? (e.supply ? 'POD' : 'CIVILIAN') : `${e.score} pts`,
+        { ...scoreStyle, fontSize: '9px' }).setOrigin(1, 0);
     });
 
-    // Powerups section
-    y += 10;
+    // Powerups section — generated from POWERUP_TYPES
+    y = 370;
     this.add.text(GAME_WIDTH / 2, y, 'POWER-UPS', {
       fontSize: '14px', fontFamily: 'Bungee', color: '#44ff44',
     }).setOrigin(0.5);
-    y += 25;
 
-    const powerups = [
-      { key: 'energy', name: 'Energy', desc: `+${POWERUP_TYPES.ENERGY.score} points`, color: '#ffff44' },
-      { key: 'speedBoost', name: 'Speed Boost', desc: `${POWERUP_TYPES.SPEED_BOOST.duration / 1000}s faster movement & scroll`, color: '#44ffff' },
-      { key: 'rapidFire', name: 'Rapid Fire', desc: `${POWERUP_TYPES.RAPID_FIRE.duration / 1000}s machine gun`, color: '#ff4444' },
-      { key: 'shieldPickup', name: 'Shield', desc: `${POWERUP_TYPES.SHIELD.duration / 1000}s absorbs one hit`, color: '#4488ff' },
-      { key: 'tripleShot', name: 'Triple Shot', desc: `${POWERUP_TYPES.TRIPLE_SHOT.duration / 1000}s three-way fire`, color: '#ff44ff' },
-    ];
-
-    powerups.forEach((p) => {
-      this.add.image(40, y, p.key).setScale(1).setOrigin(0.5);
-      this.add.text(65, y - 8, p.name, { ...labelStyle, color: p.color }).setOrigin(0, 0);
-      this.add.text(65, y + 7, p.desc, dimStyle).setOrigin(0, 0);
-      y += 35;
+    Object.values(POWERUP_TYPES).forEach((p, i) => {
+      const py = 395 + i * 30;
+      const color = '#' + p.color.toString(16).padStart(6, '0');
+      this.add.image(40, py, p.icon).setScale(1).setOrigin(0.5);
+      this.add.text(65, py - 8, p.label, { ...labelStyle, fontSize: '11px', color }).setOrigin(0, 0);
+      this.add.text(65, py + 7, p.desc, dimStyle).setOrigin(0, 0);
     });
 
     // Goal
-    y += 10;
-    this.add.text(GAME_WIDTH / 2, y, 'Survive all 4 stages and reach the egg!', {
+    y = 555;
+    this.add.text(GAME_WIDTH / 2, y, `Survive all ${STAGES.length} stages and reach the egg!`, {
       fontSize: '12px', fontFamily: 'Bungee', color: '#ff88aa',
     }).setOrigin(0.5);
 

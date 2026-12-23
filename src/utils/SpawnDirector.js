@@ -1,9 +1,9 @@
 /**
- * Stage-driven enemy spawn director.
+ * Stage-driven enemy spawn director (Phase 2).
  *
- * Phase 0 reproduces the original behavior exactly: a fixed interval per stage
- * and a uniform random pick from that stage's enemy pool. Phase 2/3 extend this
- * with waves, formations and pacing curves.
+ * Reads `stage.spawnRules` for pacing, weighted enemy pools, wave chance/size,
+ * formation style and a breather pause after a wave. Phase 3 will add
+ * behavior-specific spawning on top of this.
  */
 import {
   ENEMY_TYPES,
@@ -21,6 +21,7 @@ export class SpawnDirector {
     this.stageIndex = stageIndex;
     this.difficulty = difficulty;
     this.timer = 0;
+    this.waveCount = 0;
 
     const rules = stageConfig.spawnRules || {};
     const baseInterval = rules.interval ?? Math.max(
@@ -31,7 +32,7 @@ export class SpawnDirector {
       MIN_SPAWN_INTERVAL,
       baseInterval * (DIFFICULTY_INTERVAL_MULT[difficulty] ?? 1)
     );
-
+    this.rules = rules;
     this.pool = this.normalizePool(rules.enemyPool);
   }
 
@@ -63,7 +64,62 @@ export class SpawnDirector {
     this.timer += delta;
     if (this.timer >= this.interval && !stageComplete) {
       this.timer = 0;
-      this.scene.spawnEnemy(this.selectEnemyType());
+      this.spawnWave();
     }
+  }
+
+  /** A single enemy, a special, or a formation followed by a short breather. */
+  spawnWave() {
+    // Spy Hunter-style specials: civilians and weapon pods appear occasionally.
+    const specials = this.rules.specialPool || [];
+    if (specials.length && Math.random() < (this.rules.specialChance ?? 0)) {
+      this.scene.spawnEnemy(Phaser.Utils.Array.GetRandom(specials));
+      return;
+    }
+
+    const chance = this.rules.waveChance ?? 0;
+    if (Math.random() >= chance) {
+      this.scene.spawnEnemy(this.selectEnemyType());
+      return;
+    }
+
+    const [min, max] = this.rules.waveSize || [2, 3];
+    const count = Phaser.Math.Between(min, max);
+    const type = this.selectEnemyType(); // one type per formation for readability
+    // Swarm enemies always arrive in a vee, regardless of the stage's default.
+    const cfg = Object.values(ENEMY_TYPES).find((t) => t.key === type);
+    const formation = cfg && cfg.movement === 'formation'
+      ? 'vee' : (this.rules.formation || 'line');
+    const positions = this.formationPositions(count, formation);
+
+    positions.forEach(({ x, y }) => this.scene.spawnEnemy(type, x, y));
+    this.waveCount++;
+
+    // Breather: delay the next spawn so waves feel like beats, not a flood.
+    this.timer = -(this.rules.breather ?? 600);
+  }
+
+  /** Compute formation slots inside the current tube bounds. */
+  formationPositions(count, formation) {
+    const pad = 40;
+    const left = (this.scene.currentTubeLeft ?? 40) + pad;
+    const right = (this.scene.currentTubeRight ?? 440) - pad;
+    const width = Math.max(60, right - left);
+    const center = (left + right) / 2;
+    const slots = [];
+
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : i / (count - 1);
+      if (formation === 'column') {
+        slots.push({ x: center, y: -40 - i * 55 });
+      } else if (formation === 'vee') {
+        const offset = t - 0.5;
+        slots.push({ x: center + offset * width, y: -40 - Math.abs(offset) * 70 });
+      } else {
+        // line
+        slots.push({ x: left + t * width, y: -40 });
+      }
+    }
+    return slots;
   }
 }

@@ -13,6 +13,7 @@ import {
   SCORE_ENERGY,
   SCORE_STAGE_CLEAR,
   SCORE_STAR_BONUS,
+  CIVILIAN_PENALTY,
   RATING,
   STAGES,
   TUBE_WALL_THICKNESS,
@@ -33,6 +34,7 @@ import { StageTheme } from '../utils/StageTheme.js';
 import { SpawnDirector } from '../utils/SpawnDirector.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
 import { evaluateStage } from '../utils/Rating.js';
+import { Fx } from '../utils/Fx.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -68,6 +70,7 @@ export class GameScene extends Phaser.Scene {
       powerupsCollected: 0,
       energyCollected: 0,
       hitsTaken: 0,
+      civiliansHit: 0,
       shotsFired: 0,
       shotsHit: 0,
       distanceTraveled: 0,
@@ -81,6 +84,7 @@ export class GameScene extends Phaser.Scene {
     this.scrollSpeed = stage.scrollSpeed ?? SCROLL_SPEED;
     this.save = this.registry.get('save');
     this.audio = this.registry.get('audio');
+    this.fx = new Fx(this);
 
     // Background + per-stage theming (Phase 2 adds parallax layers)
     this.stageTheme = new StageTheme(this, stage, this.currentStage);
@@ -234,8 +238,12 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('scoreChanged', this.score);
     this.events.emit('livesChanged', this.lives);
 
+    // Hazard trails left by drones
+    this.events.on('enemyTrail', this.onEnemyTrail, this);
+
     // Clean up on shutdown
     this.events.once('shutdown', () => {
+      this.events.off('enemyTrail', this.onEnemyTrail, this);
       this.input.keyboard.removeAllKeys(true);
       if (this.touchControls) this.touchControls.destroy();
       if (this.stageTheme) this.stageTheme.destroy();
@@ -386,26 +394,54 @@ export class GameScene extends Phaser.Scene {
     g.clear();
 
     const wallColor = this.stageTheme.wallColor;
+    const shadow = this.stageTheme.palette.background;
+    const left = this.currentTubeLeft;
+    const right = this.currentTubeRight;
+    const scroll = this.stageTimer * 2;
 
-    // Left wall
+    // Deep membrane shading (outermost)
+    g.fillStyle(shadow, 0.9);
+    g.fillRect(0, 0, left, GAME_HEIGHT);
+    g.fillRect(right, 0, GAME_WIDTH - right, GAME_HEIGHT);
+
+    // Main tissue band
     g.fillStyle(wallColor, 0.8);
-    g.fillRect(0, 0, this.currentTubeLeft, GAME_HEIGHT);
+    g.fillRect(0, 0, left, GAME_HEIGHT);
+    g.fillRect(right, 0, GAME_WIDTH - right, GAME_HEIGHT);
 
-    // Right wall
-    g.fillRect(this.currentTubeRight, 0, GAME_WIDTH - this.currentTubeRight, GAME_HEIGHT);
+    // Layered inner edge glow (fades into the tube)
+    [10, 6, 3].forEach((w, i) => {
+      g.fillStyle(wallColor, 0.10 + i * 0.08);
+      g.fillRect(left, 0, w, GAME_HEIGHT);
+      g.fillRect(right - w, 0, w, GAME_HEIGHT);
+    });
+    g.fillStyle(0xffffff, 0.08);
+    g.fillRect(left, 0, 1, GAME_HEIGHT);
+    g.fillRect(right - 1, 0, 1, GAME_HEIGHT);
 
-    // Inner edge glow
-    g.fillStyle(wallColor, 0.3);
-    g.fillRect(this.currentTubeLeft, 0, 6, GAME_HEIGHT);
-    g.fillRect(this.currentTubeRight - 6, 0, 6, GAME_HEIGHT);
-
-    // Organic texture bumps
+    // Organic texture bumps scrolling with the stage timer
     g.fillStyle(wallColor, 0.5);
-    for (let y = 0; y < GAME_HEIGHT; y += 40) {
-      const bumpL = Math.sin(y * 0.05 + this.stageTimer * 2) * 8;
-      const bumpR = Math.sin(y * 0.05 + this.stageTimer * 2 + 1) * 8;
-      g.fillCircle(this.currentTubeLeft + bumpL, y, 10);
-      g.fillCircle(this.currentTubeRight + bumpR, y, 10);
+    for (let y = -40; y < GAME_HEIGHT + 40; y += 40) {
+      const bumpL = Math.sin(y * 0.05 + scroll) * 8;
+      const bumpR = Math.sin(y * 0.05 + scroll + 1) * 8;
+      const drift = (scroll * 12) % 40;
+      g.fillCircle(left + bumpL, y + drift, 10);
+      g.fillCircle(right + bumpR, y + drift, 10);
+      g.fillStyle(shadow, 0.25);
+      g.fillCircle(left - 12, y + drift + 8, 6);
+      g.fillCircle(right + 12, y + drift - 8, 6);
+      g.fillStyle(wallColor, 0.5);
+    }
+
+    // Animated cilia along both inner edges
+    g.lineStyle(2, wallColor, 0.85);
+    for (let y = -20; y < GAME_HEIGHT + 20; y += 24) {
+      const wave = Math.sin(y * 0.08 + scroll * 1.6);
+      const len = 6 + wave * 4;
+      const drift = (scroll * 8) % 24;
+      const cy = y + drift;
+      g.lineBetween(left, cy, left + len, cy + wave * 5);
+      g.lineBetween(right, cy, right - len, cy - wave * 5);
     }
   }
 
@@ -423,13 +459,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   // --- Spawning ---
-  spawnEnemy(typeKey = null) {
+  spawnEnemy(typeKey = null, xOverride = null, yOverride = null) {
     const type = typeKey || this.spawnDirector.selectEnemyType();
-    const x = Phaser.Math.Between(
+    const x = xOverride ?? Phaser.Math.Between(
       this.currentTubeLeft + 30,
       this.currentTubeRight - 30
     );
-    const y = -40;
+    const y = yOverride ?? -40;
 
     // Reuse or create enemy
     let enemy = this.enemies.getFirstDead(false);
@@ -458,11 +494,11 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  spawnPowerupDrop(x, y) {
+  spawnPowerupDrop(x, y, force = false) {
     const dropChance = this.characterId === 'lucky'
       ? POWERUP_DROP_CHANCE * this.characterDef.specialConfig.dropMult
       : POWERUP_DROP_CHANCE;
-    if (Math.random() > dropChance) return;
+    if (!force && Math.random() > dropChance) return;
 
     const types = Object.values(POWERUP_TYPES)
       .filter((p) => p.category === 'timed')
@@ -490,15 +526,34 @@ export class GameScene extends Phaser.Scene {
       this.currentTubeLeft + 40,
       this.currentTubeRight - 40
     );
+    this.spawnDebrisCloudAt(x, -60, cloudType);
+  }
 
+  /** Spawn a specific cloud at a position (used by drone hazard trails). */
+  spawnDebrisCloudAt(x, y, cloudType) {
+    if (!DEBRIS_CLOUD_TYPES[cloudType]) return;
     let cloud = this.debrisClouds.getFirstDead(false);
     if (cloud) {
-      cloud.spawn(x, -60, cloudType, this.scrollSpeed);
+      cloud.spawn(x, y, cloudType, this.scrollSpeed);
     } else {
-      cloud = new DebrisCloud(this, x, -60, cloudType);
-      cloud.spawn(x, -60, cloudType, this.scrollSpeed);
+      cloud = new DebrisCloud(this, x, y, cloudType);
+      cloud.spawn(x, y, cloudType, this.scrollSpeed);
       this.debrisClouds.add(cloud);
     }
+  }
+
+  onEnemyTrail(x, y, cloudType) {
+    this.spawnDebrisCloudAt(x, y, cloudType);
+  }
+
+  /** Fire a pooled enemy bullet (death bursts, etc.). */
+  spawnEnemyBullet(x, y, vx, vy) {
+    const bullet = this.enemyBullets.getFirstDead(false);
+    if (!bullet) return;
+    bullet.enableBody(true, x, y, true, true);
+    bullet.setVelocity(vx, vy);
+    bullet.birth = this.time.now;
+    bullet.lifespan = 2500;
   }
 
   spawnEgg() {
@@ -553,22 +608,81 @@ export class GameScene extends Phaser.Scene {
     bullet.kill();
     this.stageStats.shotsHit++;
 
+    // Spy Hunter-style specials: civilian penalty / weapons van
+    if (enemy.config.supply) {
+      this.grantSupplyPod(enemy);
+      return;
+    }
+    if (enemy.config.friendly) {
+      this.penalizeFriendly(enemy);
+      return;
+    }
+
     const dead = enemy.takeDamage(1);
-    if (dead) {
-      // Explosion
-      this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
-      this.audio.playSfx('sfxExplosion', { volume: 0.4 });
+    if (dead) this.killEnemy(enemy);
+  }
 
-      // Score
-      this.addScore(enemy.scoreValue);
-      this.stageStats.enemiesKilled++;
+  grantSupplyPod(enemy) {
+    this.player.activatePowerup('tripleShot');
+    this.events.emit('showMessage', 'WEAPON POD!');
+    this.events.emit('powerupChanged', 'tripleShot', true);
+    this.addScore(enemy.scoreValue);
+    this.fx.floatingText(enemy.x, enemy.y, 'WEAPON!', '#ffdd44');
+    this.audio.playSfx('sfxPowerup', { volume: 0.5 });
+    this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
+    this.stageStats.enemiesKilled++;
+    this.stageStats.powerupsCollected++;
+    enemy.deactivate();
+  }
 
-      // Drop powerup
-      this.spawnPowerupDrop(enemy.x, enemy.y);
+  penalizeFriendly(enemy) {
+    this.addScore(-CIVILIAN_PENALTY);
+    this.stageStats.civiliansHit = (this.stageStats.civiliansHit || 0) + 1;
+    this.events.emit('showMessage', 'CIVILIAN! -200');
+    this.fx.floatingText(enemy.x, enemy.y, '-200', '#ff4444');
+    this.audio.playSfx('sfxHit', { volume: 0.35 });
+    this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
+    enemy.deactivate();
+  }
 
-      enemy.setActive(false);
-      enemy.setVisible(false);
-      enemy.body.enable = false;
+  /** Centralized kill: feedback, score, drops, onDeath behaviors, pooling. */
+  killEnemy(enemy, points = null) {
+    const value = points ?? enemy.scoreValue;
+    const color = enemy.config.color || 0xffffff;
+
+    // Death animation: particles, colored burst, shockwave
+    this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
+    this.fx.burst(enemy.x, enemy.y, color, 8);
+    this.fx.shockwave(enemy.x, enemy.y, color, 30, 260);
+    this.audio.playSfx('sfxExplosion', { volume: 0.4 });
+
+    this.addScore(value);
+    this.fx.floatingText(enemy.x, enemy.y - 12, `+${value}`);
+    this.stageStats.enemiesKilled++;
+
+    this.spawnPowerupDrop(enemy.x, enemy.y, enemy.config.onDeath === 'guaranteedDrop');
+    this.handleEnemyOnDeath(enemy);
+    enemy.deactivate();
+  }
+
+  handleEnemyOnDeath(enemy) {
+    const cfg = enemy.config;
+    if (cfg.onDeath === 'split') {
+      const count = cfg.splitCount || 2;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const x = Phaser.Math.Clamp(enemy.x + Math.cos(a) * 34, 30, GAME_WIDTH - 30);
+        this.spawnEnemy(cfg.splitInto, x, enemy.y + Math.sin(a) * 20);
+      }
+    } else if (cfg.onDeath === 'burst') {
+      const count = cfg.burstCount || 6;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        this.spawnEnemyBullet(
+          enemy.x, enemy.y,
+          Math.cos(a) * 200, Math.sin(a) * 200
+        );
+      }
     }
   }
 
@@ -585,6 +699,13 @@ export class GameScene extends Phaser.Scene {
   onPlayerHitEnemy(player, enemy) {
     if (!player.active || !enemy.active) return;
 
+    // Weapons van grants on contact; civilians are harmless
+    if (enemy.config.supply) {
+      this.grantSupplyPod(enemy);
+      return;
+    }
+    if (!enemy.config.hostile) return;
+
     // Tank ram: destroy enemy, no damage to player, full score
     const isRamming = this.characterId === 'tank' && player.ramActive;
 
@@ -592,13 +713,8 @@ export class GameScene extends Phaser.Scene {
       this.playerHit();
     }
 
-    // Kill the enemy on collision
-    this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
-    this.audio.playSfx('sfxExplosion', { volume: 0.4 });
-    this.addScore(isRamming ? enemy.scoreValue : Math.floor(enemy.scoreValue / 2));
-    enemy.setActive(false);
-    enemy.setVisible(false);
-    enemy.body.enable = false;
+    // Colliding still destroys the enemy, at half score unless ramming
+    this.killEnemy(enemy, isRamming ? enemy.scoreValue : Math.floor(enemy.scoreValue / 2));
   }
 
   onPlayerCollect(player, collectible) {

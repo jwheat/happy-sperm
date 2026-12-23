@@ -7,6 +7,7 @@
  * and mute without changing per-SFX mix levels.
  */
 import { MusicPlayer } from './MusicPlayer.js';
+import { STORAGE_KEY } from './SaveManager.js';
 
 const MIN_SFX_GAP = 30; // ms — stops overlapping events from piling up voices
 
@@ -37,6 +38,14 @@ export class AudioManager {
     if (this.ctx) this.music.init(this.ctx, this.musicBus);
 
     this.applySettings();
+
+    // Another tab changed the save (e.g. Options screen) — re-apply both buses
+    // so a mute/volume change takes effect everywhere without a reload.
+    try {
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY || event.key === null) this.applySettings();
+      });
+    } catch (e) { /* storage events unavailable — ignore */ }
   }
 
   getSettings() {

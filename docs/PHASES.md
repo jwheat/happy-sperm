@@ -43,7 +43,9 @@ branch from production builds.
 
 ## 2. Current-state findings (baseline for all phases)
 
-- `STAGES` has 4 entries: The Uterus, The Narrows, Fallopian Tube, The Egg. `bgColor` is **unused**.
+- `STAGES` had 4 entries at baseline: The Uterus, The Narrows, Fallopian Tube, The Egg, and
+  `bgColor` was **unused**. **Phase 2 expanded this to 9 themed stages** with per-stage tiles,
+  palettes, parallax and tuning.
 - Difficulty is linear index arithmetic (`SCROLL_SPEED_INCREMENT`, `SPAWN_INTERVAL_DECREASE`,
   `DEBRIS_SPAWN_DECREASE`) and `GameScene.spawnEnemy()` hardcodes enemy availability by stage index.
 - **Star ratings at baseline were minimal**: `StageClearScene.js` used `KILLS_2_STAR=25`,
@@ -52,8 +54,9 @@ branch from production builds.
   persisted records, rewards, high scores, HUD progress and a rated finale summary.
 - **No boss exists.** Final stage calls `spawnEgg()`; touching the egg → "FERTILIZED!" → win.
   "Beat the boss and fertilize the egg" is only half implemented.
-- 4 enemies (`whiteBloodCell`, `antibody`, `rivalSperm`, `mucusBlob`) with `zigzag`/`chase`/`shoots`
-  flags; 5 powerups (energy + 4 timed buffs) with flat 25% drop chance.
+- 4 enemies at baseline (`whiteBloodCell`, `antibody`, `rivalSperm`, `mucusBlob`) with
+  `zigzag`/`chase`/`shoots` flags; 5 powerups with flat 25% drop chance.
+  **Phase 3 expanded to 10 config-driven enemy types** and added `CIVILIAN_PENALTY`.
   Phase 1 added `sfxStar` to the 9 baseline SFX.
 - **No persistence at baseline**: no localStorage anywhere, no high scores, no settings, no
   unlocks, no level select. Phase 0/1 added `SaveManager` (settings, per-stage records, unlocks,
@@ -180,9 +183,9 @@ bonus-round/final-stage flows unaffected.
 - `StageTheme.js`: 2–3 parallax layers (cells, motes, light shafts, distant tissue) scrolling at
   fractions of `effectiveScrollSpeed`; organic membrane walls with cilia animation and scrolling texture.
 - Animated stage intro card (name, number, par time, best stars); `StageSelectScene` fully wired.
-  **Watch-out:** `StageSelectScene` lays out one row per stage at 78px intervals starting at
-  y=140, so it only fits ~7 stages in 720px. Expanding to 8–10 stages requires pagination,
-  scrolling, or a compact grid in Phase 2.
+  **Phase 2 delivered:** 9 stages, paginated `StageSelectScene` (5 rows/page), procedural
+  `bgTile_<theme>` textures, `motes` parallax, and animated stage intro/walls. Music variations
+  were deferred to Phase 6; all stages still use `musicTrack: 'game'`.
 - `SpawnDirector` fully implements weighted waves, formations, breather beats, pacing curves.
 
 **Acceptance:** all stages completable, distinct visuals, difficulty curve sane (no unbounded linear
@@ -202,6 +205,11 @@ scaling), `InstructionsScene` stage count still accurate or generated.
 
 **Acceptance:** every enemy type spawns correctly via `SpawnDirector`, pooled/recycled (no leaks),
 `InstructionsScene` enemy list generated from config, mobile performance holds.
+
+**Phase 3 delivered:** 10 config-driven types, procedural textures/animations, armor/telegraph/HP
+pips/death effects, civilian penalty, weapon-pod grant, split/burst/trail behaviors, and a
+config-generated Instructions roster. `Supply Pod` currently grants `tripleShot`; Phase 4 can
+extend it into a run-persistent weapon upgrade.
 
 ## 8. Phase 4 — Powerups
 
@@ -239,6 +247,9 @@ select, victory/game-over flows intact.
 - Original driving bass ostinato in the spirit of the Spy Hunter / "Peter Gunn" feel — **do not copy
   the copyrighted melody**.
 - Autoplay user-gesture handling, mute/volume persistence, music ducking under big SFX.
+- **Phase 6 must verify the temporary dev mute** (`SaveManager.settings.muted` was set to `true`
+  at the user's request during Phase 2) and restore normal audio before the sound overhaul.
+  `AudioManager` already has storage-event sync so a MUTE toggle in Options applies everywhere.
 
 **Acceptance:** no audible jitter, volumes/mute persist, no console errors when audio context is
 suspended by tab blur (`visibilitychange` handler in `main.js` must keep working).

@@ -4,7 +4,7 @@
  * storage is unavailable (private mode, quota errors, file:// restrictions).
  */
 
-const STORAGE_KEY = 'happy-sperm-save';
+export const STORAGE_KEY = 'happy-sperm-save';
 const SCHEMA_VERSION = 1;
 const MAX_HIGH_SCORES = 5;
 

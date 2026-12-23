@@ -41,10 +41,195 @@ function drawBowtie(g, cx, cy, ribbonColor) {
   g.fillCircle(cx, cy, 1.5);
 }
 
-import { CHARACTERS, CHARACTER_IDS } from '../config.js';
+import { CHARACTERS, CHARACTER_IDS, STAGES } from '../config.js';
+
+/**
+ * Generate a 64x64 background tile for a stage theme. Base comes from `bgColor`,
+ * accents from `color`; the pattern varies by theme index so every stage reads
+ * differently while staying cheap (a handful of Graphics calls at boot only).
+ */
+function generateStageBackgroundTiles(g) {
+  const seen = new Set();
+
+  STAGES.forEach((stage, index) => {
+    const key = stage.backgroundTile;
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+
+    const base = stage.bgColor;
+    const accent = stage.color;
+    const variant = index % 3;
+
+    g.clear();
+    // Deep base wash
+    g.fillStyle(base, 1);
+    g.fillRect(0, 0, 64, 64);
+
+    // Large soft cells
+    g.fillStyle(accent, 0.06);
+    g.fillCircle(16, 16, 20);
+    g.fillCircle(48, 48, 20);
+    g.fillCircle(48, 12, 10);
+    g.fillCircle(12, 50, 12);
+
+    if (variant === 0) {
+      // Bubbles / tissue pores
+      g.fillStyle(accent, 0.10);
+      [[8, 30], [30, 8], [56, 34], [34, 56], [22, 44]].forEach(([x, y]) => g.fillCircle(x, y, 4));
+      g.lineStyle(1, accent, 0.10);
+      [[8, 30], [30, 8], [56, 34], [34, 56]].forEach(([x, y]) => g.strokeCircle(x, y, 7));
+    } else if (variant === 1) {
+      // Striations / muscle fibers
+      g.lineStyle(2, accent, 0.09);
+      for (let y = 4; y < 64; y += 12) {
+        g.beginPath();
+        g.moveTo(0, y);
+        for (let x = 0; x <= 64; x += 8) {
+          g.lineTo(x, y + Math.sin((x / 64) * Math.PI * 2 + index) * 3);
+        }
+        g.stroke();
+      }
+    } else {
+      // Speckled plasma
+      g.fillStyle(accent, 0.13);
+      for (let i = 0; i < 24; i++) {
+        const x = (i * 37 + index * 11) % 64;
+        const y = (i * 53 + index * 7) % 64;
+        g.fillCircle(x, y, i % 3 === 0 ? 2 : 1);
+      }
+    }
+
+    // Dark vignette dots keep the tile from looking flat
+    g.fillStyle(0x000000, 0.18);
+    g.fillCircle(40, 12, 6);
+    g.fillCircle(12, 40, 5);
+
+    g.generateTexture(key, 64, 64);
+  });
+
+  // Transparent motes tile used for parallax layers (tinted per stage at runtime)
+  g.clear();
+  g.fillStyle(0xffffff, 0.9);
+  [[7, 9], [23, 41], [48, 17], [57, 55], [35, 28], [14, 60]].forEach(([x, y]) => g.fillCircle(x, y, 1));
+  g.fillStyle(0xffffff, 0.5);
+  [[31, 5], [10, 33], [61, 38], [42, 62]].forEach(([x, y]) => g.fillCircle(x, y, 1));
+  g.generateTexture('motes', 64, 64);
+}
+
+// --- Phase 3 enemies: 4 animation frames + a static texture each ---
+const NEW_ENEMY_FRAMES = [
+  {
+    key: 'ciliaTurret', anim: 'ciliaTurretPulse', w: 32, h: 32, frameRate: 5,
+    draw(g, f) {
+      const t = (f / 4) * Math.PI * 2;
+      g.lineStyle(2, 0x44ddff, 0.8);
+      for (let i = 0; i < 8; i++) {
+        const a = t + i * Math.PI / 4;
+        g.lineBetween(16 + Math.cos(a) * 9, 16 + Math.sin(a) * 9,
+          16 + Math.cos(a) * 15, 16 + Math.sin(a) * 15);
+      }
+      g.fillStyle(0x334455, 1); g.fillCircle(16, 16, 10);
+      g.fillStyle(0x44ddff, 0.8); g.fillCircle(16, 16, 6);
+      g.fillStyle(0xff4444, 0.9); g.fillCircle(16, 16, 2 + f * 0.4);
+    },
+  },
+  {
+    key: 'macrophage', anim: 'macrophagePulse', w: 40, h: 40, frameRate: 3,
+    draw(g, f) {
+      const t = (f / 4) * Math.PI * 2;
+      const r = 16 + Math.sin(t) * 2;
+      g.fillStyle(0x88cc44, 0.8);
+      g.fillCircle(20, 20, r);
+      for (let i = 0; i < 5; i++) {
+        const a = t + i * Math.PI * 2 / 5;
+        g.fillCircle(20 + Math.cos(a) * 11, 20 + Math.sin(a) * 11, 8);
+      }
+      g.fillStyle(0x446622, 0.7); g.fillCircle(20, 20, 8);
+      g.fillStyle(0xccff88, 0.5); g.fillCircle(17, 17, 3);
+    },
+  },
+  {
+    key: 'virusSwarm', anim: 'virusPulse', w: 24, h: 24, frameRate: 8,
+    draw(g, f) {
+      const t = (f / 4) * Math.PI * 2;
+      g.fillStyle(0xaa66ff, 1);
+      for (let i = 0; i < 8; i++) {
+        const a = t + i * Math.PI / 4;
+        const cx = 12 + Math.cos(a) * 9;
+        const cy = 12 + Math.sin(a) * 9;
+        g.fillTriangle(cx, cy,
+          12 + Math.cos(a - 0.3) * 5, 12 + Math.sin(a - 0.3) * 5,
+          12 + Math.cos(a + 0.3) * 5, 12 + Math.sin(a + 0.3) * 5);
+      }
+      g.fillCircle(12, 12, 7);
+      g.fillStyle(0xffccff, 0.7); g.fillCircle(12, 12, 3);
+    },
+  },
+  {
+    key: 'spermicideDrone', anim: 'spermicideDronePulse', w: 32, h: 32, frameRate: 6,
+    draw(g, f) {
+      const sway = Math.sin((f / 4) * Math.PI * 2) * 3;
+      g.fillStyle(0x884422, 1); g.fillRoundedRect(8, 12, 16, 12, 3);
+      g.fillStyle(0xff8844, 1); g.fillRoundedRect(10, 10, 12, 12, 3);
+      g.lineStyle(2, 0xffcc88, 0.9);
+      g.lineBetween(4 + sway, 8, 28 - sway, 8);
+      g.lineBetween(6, 24, 26, 24);
+      g.fillStyle(0xff2222, 0.9); g.fillCircle(16, 16, 2 + (f % 2));
+    },
+  },
+  {
+    key: 'friendlyCell', anim: 'friendlyCellPulse', w: 32, h: 32, frameRate: 3,
+    draw(g, f) {
+      const r = 11 + Math.sin((f / 4) * Math.PI * 2) * 1.5;
+      g.fillStyle(0x88ffaa, 0.85); g.fillCircle(16, 16, r);
+      g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(16, 16, r);
+      // Friendly "+" marker
+      g.lineStyle(2, 0x225533, 0.9);
+      g.lineBetween(12, 16, 20, 16);
+      g.lineBetween(16, 12, 16, 20);
+      g.fillStyle(0xffffff, 0.5); g.fillCircle(13, 12, 2);
+    },
+  },
+  {
+    key: 'supplyPod', anim: 'supplyPodPulse', w: 32, h: 32, frameRate: 4,
+    draw(g, f) {
+      const glow = 0.5 + (f % 2) * 0.3;
+      g.fillStyle(0xffdd44, glow); g.fillRoundedRect(4, 8, 24, 16, 4);
+      g.lineStyle(2, 0xffffff, 0.8); g.strokeRoundedRect(4, 8, 24, 16, 4);
+      g.fillStyle(0x332200, 1);
+      g.fillTriangle(10, 12, 10, 20, 16, 16);
+      g.fillTriangle(18, 12, 18, 20, 24, 16);
+      g.fillStyle(0xffff88, 0.9); g.fillRect(14, 4, 4, 4 + f);
+    },
+  },
+];
+
+function generateNewEnemyFrames(g, scene) {
+  NEW_ENEMY_FRAMES.forEach((def) => {
+    for (let f = 0; f < ENEMY_ANIM_FRAMES; f++) {
+      g.clear();
+      def.draw(g, f);
+      g.generateTexture(`${def.key}_${f}`, def.w, def.h);
+    }
+    // Static fallback texture for the instructions screen
+    g.clear();
+    def.draw(g, 0);
+    g.generateTexture(def.key, def.w, def.h);
+
+    scene.anims.create({
+      key: def.anim,
+      frames: Array.from({ length: ENEMY_ANIM_FRAMES }, (_, i) => ({ key: `${def.key}_${i}` })),
+      frameRate: def.frameRate,
+      repeat: -1,
+    });
+  });
+}
 
 export function generateTextures(scene) {
   const g = scene.make.graphics({ add: false });
+
+  // Per-stage background tiles + parallax motes (Phase 2)
+  generateStageBackgroundTiles(g);
 
   // ===================================================
   // STATIC TEXTURES (used by instructions screen, etc.)
@@ -448,6 +633,9 @@ export function generateTextures(scene) {
     g.fillCircle(20, 20 + mainR - 4, 4);
     g.generateTexture(`mucusBlob_${f}`, 40, 40);
   }
+
+  // Phase 3 enemy frames + animations
+  generateNewEnemyFrames(g, scene);
 
   g.destroy();
 

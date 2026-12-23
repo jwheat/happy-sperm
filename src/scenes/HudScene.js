@@ -238,12 +238,15 @@ export class HudScene extends Phaser.Scene {
       fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
     }).setOrigin(0.5);
 
-    card.add([bg, title, best, parText]).setAlpha(0);
+    const restY = GAME_HEIGHT * 0.2;
+    card.add([bg, title, best, parText]).setY(restY - 90).setAlpha(0);
     this.tweens.add({
       targets: card,
+      y: restY,
       alpha: 1,
-      duration: 300,
-      hold: 1800,
+      duration: 450,
+      ease: 'Back.easeOut',
+      hold: 1600,
       yoyo: true,
       onComplete: () => card.destroy(),
     });

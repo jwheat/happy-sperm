@@ -16,70 +16,90 @@ export const PLAYER_INVULN_TIME = 2000;    // ms invulnerability after hit
 export const PLAYER_BULLET_SPEED = 450;
 
 // Enemies
-// `movement`, `attack`, `onDeath`, `armor`, `telegraph` and `weight` are the
-// data-driven behavior fields consumed by Enemy.js / SpawnDirector.js from
-// Phase 3 onward. The legacy flags (zigzag/chase/shoots/fireRate) remain so
-// current behavior is unchanged.
+//
+// Fully data-driven (Phase 3). `anim` is the Phaser animation key; `movement`,
+// `attack`, `onDeath`, `armor`, `telegraph`, `weight` and `minStage` are consumed
+// by Enemy.js / SpawnDirector.js. `friendly` / `hostile` / `supply` drive the
+// Spy Hunter-style civilian and weapons-van behavior in GameScene.
 export const ENEMY_TYPES = {
   WHITE_BLOOD_CELL: {
-    key: 'whiteBloodCell',
-    hp: 2,
-    speed: 80,
-    score: 100,
-    size: 20,
-    movement: 'drift',
-    attack: null,
-    onDeath: null,
-    armor: 0,
-    telegraph: false,
-    weight: 1,
-    minStage: 0,
+    key: 'whiteBloodCell', name: 'White Blood Cell', desc: 'Tough, slow drifter',
+    hp: 2, speed: 80, score: 100, size: 20, color: 0xeedd99,
+    anim: 'wbcPulse', movement: 'drift', attack: null, fireRate: 0,
+    onDeath: null, armor: 0, telegraph: 0, weight: 1, minStage: 0,
+    hostile: true, friendly: false, supply: false,
   },
   ANTIBODY: {
-    key: 'antibody',
-    hp: 1,
-    speed: 150,
-    score: 150,
-    zigzag: true,
-    movement: 'zigzag',
-    attack: null,
-    onDeath: null,
-    armor: 0,
-    telegraph: false,
-    weight: 1,
-    minStage: 0,
+    key: 'antibody', name: 'Antibody', desc: 'Fast zigzag pattern',
+    hp: 1, speed: 150, score: 150, size: 16, color: 0xff6666,
+    anim: 'antibodyWobble', movement: 'zigzag', attack: null, fireRate: 0,
+    onDeath: null, armor: 0, telegraph: 0, weight: 1, minStage: 0,
+    hostile: true, friendly: false, supply: false,
   },
   RIVAL_SPERM: {
-    key: 'rivalSperm',
-    hp: 1,
-    speed: 100,
-    score: 200,
-    chase: true,
-    movement: 'chase',
-    attack: null,
-    onDeath: null,
-    armor: 0,
-    telegraph: false,
-    weight: 1,
-    minStage: 1,
+    key: 'rivalSperm', name: 'Rival Sperm', desc: 'Chases you down',
+    hp: 1, speed: 100, score: 200, size: 18, color: 0xff8888,
+    anim: 'rivalSpermSwim', movement: 'chase', attack: null, fireRate: 0,
+    onDeath: null, armor: 0, telegraph: 0, weight: 1, minStage: 1,
+    hostile: true, friendly: false, supply: false,
   },
   MUCUS_BLOB: {
-    key: 'mucusBlob',
-    hp: 3,
-    speed: 40,
-    score: 75,
-    size: 32,
-    shoots: true,
-    fireRate: 2000,
-    movement: 'drift',
-    attack: 'aimed',
-    onDeath: null,
-    armor: 0,
-    telegraph: false,
-    weight: 1,
-    minStage: 2,
+    key: 'mucusBlob', name: 'Mucus Blob', desc: 'Tanky, bursts on death',
+    hp: 3, speed: 40, score: 75, size: 32, color: 0x88cc66,
+    anim: 'mucusBlobPulse', movement: 'drift', attack: 'aimed', fireRate: 2000,
+    onDeath: 'burst', burstCount: 6, armor: 0, telegraph: 0, weight: 1, minStage: 2,
+    hostile: true, friendly: false, supply: false,
+  },
+  CILIA_TURRET: {
+    key: 'ciliaTurret', name: 'Cilia Turret', desc: 'Anchored, fires spreads',
+    hp: 3, speed: 0, score: 300, size: 26, color: 0x44ddff,
+    anim: 'ciliaTurretPulse', movement: 'stationary', attack: 'spread', fireRate: 2200,
+    spreadCount: 3, spreadAngle: 0.45,
+    onDeath: null, armor: 2, telegraph: 400, weight: 1, minStage: 3,
+    hostile: true, friendly: false, supply: false,
+  },
+  MACROPHAGE: {
+    key: 'macrophage', name: 'Macrophage', desc: 'Armored, splits when killed',
+    hp: 5, speed: 35, score: 350, size: 36, color: 0x88cc44,
+    anim: 'macrophagePulse', movement: 'drift', attack: null, fireRate: 0,
+    onDeath: 'split', splitInto: 'virusSwarm', splitCount: 3,
+    armor: 1, telegraph: 0, weight: 1, minStage: 4,
+    hostile: true, friendly: false, supply: false,
+  },
+  VIRUS_SWARM: {
+    key: 'virusSwarm', name: 'Virus', desc: 'Fast swarm attacker',
+    hp: 1, speed: 130, score: 75, size: 16, color: 0xaa66ff,
+    anim: 'virusPulse', movement: 'formation', attack: null, fireRate: 0,
+    onDeath: 'guaranteedDrop', armor: 0, telegraph: 0, weight: 1, minStage: 4,
+    hostile: true, friendly: false, supply: false,
+  },
+  SPERMICIDE_DRONE: {
+    key: 'spermicideDrone', name: 'Spermicide Drone', desc: 'Leaves hazard trails',
+    hp: 2, speed: 90, score: 250, size: 22, color: 0xff8844,
+    anim: 'spermicideDronePulse', movement: 'sine', attack: 'burst', fireRate: 2600,
+    burstCount: 4,
+    onDeath: null, armor: 0, telegraph: 300, weight: 1, minStage: 5,
+    hostile: true, friendly: false, supply: false,
+    trail: 'SLOW', trailInterval: 1400,
+  },
+  FRIENDLY_CELL: {
+    key: 'friendlyCell', name: 'Friendly Cell', desc: 'Civilian! Do not shoot',
+    hp: 1, speed: 60, score: 0, size: 20, color: 0x88ffaa,
+    anim: 'friendlyCellPulse', movement: 'drift', attack: null, fireRate: 0,
+    onDeath: 'none', armor: 0, telegraph: 0, weight: 1, minStage: 2,
+    hostile: false, friendly: true, supply: false,
+  },
+  SUPPLY_POD: {
+    key: 'supplyPod', name: 'Weapon Pod', desc: 'Shoot for a special weapon',
+    hp: 1, speed: 55, score: 150, size: 26, color: 0xffdd44,
+    anim: 'supplyPodPulse', movement: 'escort', attack: null, fireRate: 0,
+    onDeath: 'none', armor: 0, telegraph: 0, weight: 1, minStage: 3,
+    hostile: false, friendly: true, supply: true,
   },
 };
+
+// Score penalty for shooting a civilian (Spy Hunter-style non-combatant)
+export const CIVILIAN_PENALTY = 200;
 
 // Spawn rates (ms between spawns)
 export const BASE_SPAWN_INTERVAL = 1200;
@@ -92,29 +112,30 @@ export const SPAWN_INTERVAL_DECREASE = 50; // per level
 export const POWERUP_TYPES = {
   ENERGY: {
     key: 'energy', score: 25, category: 'instant', label: 'Energy',
-    color: 0xffff44, icon: 'energy',
+    desc: '+25 points', color: 0xffff44, icon: 'energy',
   },
   SPEED_BOOST: {
     key: 'speedBoost', duration: 5000, category: 'timed', label: 'Speed Boost',
-    color: 0x44ffff, icon: 'speedBoost',
+    desc: '5s faster movement & scroll', color: 0x44ffff, icon: 'speedBoost',
   },
   RAPID_FIRE: {
     key: 'rapidFire', duration: 5000, fireRate: 120, category: 'timed', label: 'Rapid Fire',
-    color: 0xff4444, icon: 'rapidFire',
+    desc: '5s machine gun', color: 0xff4444, icon: 'rapidFire',
   },
   SHIELD: {
     key: 'shield', duration: 8000, category: 'timed', label: 'Shield',
-    color: 0x4488ff, icon: 'shieldPickup',
+    desc: '8s absorbs one hit', color: 0x4488ff, icon: 'shieldPickup',
   },
   TRIPLE_SHOT: {
     key: 'tripleShot', duration: 6000, category: 'timed', label: 'Triple Shot',
-    color: 0xff44ff, icon: 'tripleShot',
+    desc: '6s three-way fire', color: 0xff44ff, icon: 'tripleShot',
   },
 };
 export const POWERUP_DROP_CHANCE = 0.25;
 export const ENERGY_SPAWN_INTERVAL = 3000;
 
-// Debris spawn pacing (declared before STAGES, which references them)
+// Legacy pacing constants, kept as references for new stage tuning.
+// Per-stage values now live in `STAGES[].spawnRules`.
 export const DEBRIS_SPAWN_INTERVAL = 8000;   // ms between cloud spawns
 export const DEBRIS_MIN_SPAWN_INTERVAL = 5000;
 export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
@@ -131,55 +152,150 @@ export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
 export const STAGES = [
   {
     name: 'The Uterus', color: 0xff6688, bgColor: 0x330011, length: 180,
-    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
-    scrollSpeed: SCROLL_SPEED,
+    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile_uterus', musicTrack: 'game', boss: null,
+    scrollSpeed: 120,
     spawnRules: {
-      interval: BASE_SPAWN_INTERVAL,
-      debrisInterval: DEBRIS_SPAWN_INTERVAL,
-      energyInterval: ENERGY_SPAWN_INTERVAL,
+      interval: 1200, debrisInterval: 8000, energyInterval: 3000,
       enemyPool: ['whiteBloodCell', 'antibody'],
+      waveChance: 0.10, waveSize: [2, 2], breather: 500, formation: 'line',
     },
     hazards: [],
     starCriteria: { kills2: 25, kills3: 50, parTime: 90 },
   },
   {
     name: 'The Narrows', color: 0xff8866, bgColor: 0x331100, length: 180,
-    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
-    scrollSpeed: SCROLL_SPEED + SCROLL_SPEED_INCREMENT,
+    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile_narrows', musicTrack: 'game', boss: null,
+    scrollSpeed: 130,
     spawnRules: {
-      interval: BASE_SPAWN_INTERVAL - SPAWN_INTERVAL_DECREASE,
-      debrisInterval: DEBRIS_SPAWN_INTERVAL - DEBRIS_SPAWN_DECREASE,
-      energyInterval: ENERGY_SPAWN_INTERVAL,
+      interval: 1150, debrisInterval: 7500, energyInterval: 3000,
       enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm'],
+      waveChance: 0.12, waveSize: [2, 2], breather: 500, formation: 'line',
     },
     hazards: ['SLOW'],
     starCriteria: { kills2: 25, kills3: 50, parTime: 90 },
   },
   {
-    name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270,
-    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
-    scrollSpeed: SCROLL_SPEED + 2 * SCROLL_SPEED_INCREMENT,
+    name: 'Cervical Canal', color: 0xcc66ff, bgColor: 0x220033, length: 200,
+    parTime: 100, theme: 'cervical', backgroundTile: 'bgTile_cervical', musicTrack: 'game', boss: null,
+    scrollSpeed: 140,
     spawnRules: {
-      interval: BASE_SPAWN_INTERVAL - 2 * SPAWN_INTERVAL_DECREASE,
-      debrisInterval: DEBRIS_SPAWN_INTERVAL - 2 * DEBRIS_SPAWN_DECREASE,
-      energyInterval: ENERGY_SPAWN_INTERVAL,
-      enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm', 'mucusBlob'],
+      interval: 1100, debrisInterval: 7000, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 3 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 2 }, { key: 'mucusBlob', weight: 1 },
+      ],
+      waveChance: 0.15, waveSize: [2, 3], breather: 600, formation: 'vee',
+      specialChance: 0.08, specialPool: ['friendlyCell'],
+    },
+    hazards: ['SLOW'],
+    starCriteria: { kills2: 28, kills3: 56, parTime: 100 },
+  },
+  {
+    name: 'Antibody Alley', color: 0xff4444, bgColor: 0x330000, length: 210,
+    parTime: 105, theme: 'antibody', backgroundTile: 'bgTile_antibody', musicTrack: 'game', boss: null,
+    scrollSpeed: 150,
+    spawnRules: {
+      interval: 1050, debrisInterval: 6500, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 5 },
+        { key: 'rivalSperm', weight: 2 }, { key: 'mucusBlob', weight: 1 },
+        { key: 'ciliaTurret', weight: 1 },
+      ],
+      waveChance: 0.18, waveSize: [2, 3], breather: 600, formation: 'column',
+      specialChance: 0.10, specialPool: ['friendlyCell', 'supplyPod'],
     },
     hazards: ['SLOW', 'TURBULENT'],
-    starCriteria: { kills2: 25, kills3: 50, parTime: 135 },
+    starCriteria: { kills2: 30, kills3: 60, parTime: 105 },
+  },
+  {
+    name: 'Cilia Rapids', color: 0x44ddff, bgColor: 0x001f33, length: 220,
+    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'game', boss: null,
+    scrollSpeed: 158,
+    spawnRules: {
+      interval: 1000, debrisInterval: 6200, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 4 }, { key: 'mucusBlob', weight: 1 },
+        { key: 'ciliaTurret', weight: 2 }, { key: 'macrophage', weight: 1 },
+        { key: 'virusSwarm', weight: 2 },
+      ],
+      waveChance: 0.20, waveSize: [3, 3], breather: 650, formation: 'vee',
+      specialChance: 0.10, specialPool: ['friendlyCell', 'supplyPod'],
+    },
+    hazards: ['SLOW', 'TURBULENT'],
+    starCriteria: { kills2: 32, kills3: 64, parTime: 110 },
+  },
+  {
+    name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270,
+    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile_fallopian', musicTrack: 'game', boss: null,
+    scrollSpeed: 166,
+    spawnRules: {
+      interval: 950, debrisInterval: 6000, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 3 }, { key: 'mucusBlob', weight: 2 },
+        { key: 'ciliaTurret', weight: 1 }, { key: 'macrophage', weight: 1 },
+        { key: 'virusSwarm', weight: 2 }, { key: 'spermicideDrone', weight: 1 },
+      ],
+      waveChance: 0.22, waveSize: [3, 4], breather: 700, formation: 'line',
+      specialChance: 0.12, specialPool: ['friendlyCell', 'supplyPod'],
+    },
+    hazards: ['SLOW', 'TURBULENT'],
+    starCriteria: { kills2: 38, kills3: 76, parTime: 135 },
+  },
+  {
+    name: 'The Gauntlet', color: 0x88cc44, bgColor: 0x112200, length: 200,
+    parTime: 100, theme: 'gauntlet', backgroundTile: 'bgTile_gauntlet', musicTrack: 'game', boss: null,
+    scrollSpeed: 174,
+    spawnRules: {
+      interval: 900, debrisInterval: 5800, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 3 }, { key: 'mucusBlob', weight: 3 },
+        { key: 'ciliaTurret', weight: 2 }, { key: 'macrophage', weight: 2 },
+        { key: 'virusSwarm', weight: 3 }, { key: 'spermicideDrone', weight: 2 },
+      ],
+      waveChance: 0.25, waveSize: [3, 4], breather: 700, formation: 'vee',
+      specialChance: 0.12, specialPool: ['friendlyCell', 'supplyPod'],
+    },
+    hazards: ['TURBULENT'],
+    starCriteria: { kills2: 28, kills3: 56, parTime: 100 },
+  },
+  {
+    name: 'Ovarian Approach', color: 0xddaa44, bgColor: 0x2a1c00, length: 180,
+    parTime: 90, theme: 'ovary', backgroundTile: 'bgTile_ovary', musicTrack: 'game', boss: null,
+    scrollSpeed: 182,
+    spawnRules: {
+      interval: 850, debrisInterval: 5600, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 3 }, { key: 'mucusBlob', weight: 4 },
+        { key: 'ciliaTurret', weight: 2 }, { key: 'macrophage', weight: 2 },
+        { key: 'virusSwarm', weight: 3 }, { key: 'spermicideDrone', weight: 2 },
+      ],
+      waveChance: 0.28, waveSize: [3, 4], breather: 750, formation: 'column',
+      specialChance: 0.12, specialPool: ['friendlyCell', 'supplyPod'],
+    },
+    hazards: ['SLOW', 'TURBULENT'],
+    starCriteria: { kills2: 25, kills3: 50, parTime: 90 },
   },
   {
     name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120,
-    parTime: 60, theme: 'egg', backgroundTile: 'bgTile', musicTrack: 'game', boss: null,
-    scrollSpeed: SCROLL_SPEED + 3 * SCROLL_SPEED_INCREMENT,
+    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'game', boss: null,
+    scrollSpeed: 190,
     spawnRules: {
-      interval: BASE_SPAWN_INTERVAL - 3 * SPAWN_INTERVAL_DECREASE,
-      debrisInterval: DEBRIS_SPAWN_INTERVAL - 3 * DEBRIS_SPAWN_DECREASE,
-      energyInterval: ENERGY_SPAWN_INTERVAL,
-      enemyPool: ['whiteBloodCell', 'antibody', 'rivalSperm', 'mucusBlob'],
+      interval: 800, debrisInterval: 5400, energyInterval: 3000,
+      enemyPool: [
+        { key: 'whiteBloodCell', weight: 2 }, { key: 'antibody', weight: 3 },
+        { key: 'rivalSperm', weight: 3 }, { key: 'mucusBlob', weight: 4 },
+        { key: 'ciliaTurret', weight: 2 }, { key: 'macrophage', weight: 2 },
+        { key: 'virusSwarm', weight: 3 }, { key: 'spermicideDrone', weight: 2 },
+      ],
+      waveChance: 0.30, waveSize: [3, 4], breather: 800, formation: 'line',
+      specialChance: 0.12, specialPool: ['friendlyCell', 'supplyPod'],
     },
     hazards: ['SLOW', 'TURBULENT'],
-    starCriteria: { kills2: 25, kills3: 50, parTime: 60 },
+    starCriteria: { kills2: 18, kills3: 36, parTime: 60 },
   },
 ];
 
