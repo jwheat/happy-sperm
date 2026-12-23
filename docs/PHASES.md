@@ -57,7 +57,8 @@ branch from production builds.
 - 4 enemies at baseline (`whiteBloodCell`, `antibody`, `rivalSperm`, `mucusBlob`) with
   `zigzag`/`chase`/`shoots` flags; 5 powerups with flat 25% drop chance.
   **Phase 3 expanded to 10 config-driven enemy types** and added `CIVILIAN_PENALTY`.
-  Phase 1 added `sfxStar` to the 9 baseline SFX.
+  **Phase 4 expanded powerups to 13** with instant/timed effects, weighted drops and a
+  run-persistent weapon level. Phase 1 added `sfxStar` to the 9 baseline SFX.
 - **No persistence at baseline**: no localStorage anywhere, no high scores, no settings, no
   unlocks, no level select. Phase 0/1 added `SaveManager` (settings, per-stage records, unlocks,
   high scores, stats, multi-tab `storage` sync).
@@ -222,6 +223,11 @@ extend it into a run-persistent weapon upgrade.
 
 **Acceptance:** all powerups collectible, timers shown in HUD, buffs survive stage transitions,
 character specials still correct, no pooled-object leaks.
+
+**Phase 4 delivered:** 13 powerups, 8 new icons, weighted drops, `applyPowerup()` generic effect
+resolution, `syncPowerups()` carry-over (continuous 250ms snapshot), config-driven stacked HUD bars,
+`special()` generic character specials, and `Player.weaponLevel` (single/triple/five-way) driven by
+the Supply Pod. `STAGES[].boss` is still `null` on every stage — Phase 5 fills it.
 
 ## 9. Phase 5 — Boss & fertilization finale
 

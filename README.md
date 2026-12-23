@@ -12,7 +12,7 @@ Happy Sperm is a vertically-scrolling arcade shooter where you guide a determine
 - 9 themed stages with increasing difficulty, parallax backgrounds and organic tube walls
 - Bonus rounds
 - Speed/position-based scoring system — move higher on screen to go faster
-- Collectible power-ups and speed boosts
+- 13 collectible power-ups, including shields, magnets, homing shots and run-persistent weapon upgrades
 - 10 enemy types, including armored turrets, splitting macrophages, civilians and weapon pods
 - HUD with score, timer, and stage info
 - Star ratings, saved best times, high scores, stage select, and an options screen

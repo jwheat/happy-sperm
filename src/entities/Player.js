@@ -31,14 +31,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.fireRate = ch.fireRate;
     this.bulletSpeed = ch.bulletSpeed;
 
-    // Active powerups
-    this.powerups = {
-      speedBoost: false,
-      rapidFire: false,
-      shield: false,
-      tripleShot: false,
-    };
+    // Active powerups — keys come from POWERUP_TYPES (Phase 4)
+    this.powerups = {};
+    Object.values(POWERUP_TYPES)
+      .filter((p) => p.category === 'timed')
+      .forEach((p) => { this.powerups[p.effect] = false; });
     this.powerupTimers = {};
+
+    // Run-persistent weapon upgrade from the Supply Pod (0 single, 1 triple, 2 five-way)
+    const run = scene.registry.get('runState');
+    this.weaponLevel = run?.upgrades?.weaponLevel || 0;
 
     // Zone effects (set by GameScene overlap checks each frame)
     this.activeZone = null; // null, 'SLOW', or 'TURBULENT'
@@ -70,6 +72,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Start swim animation
     this.play(`playerSwim_${characterId}`);
+  }
+
+  /** Generic character-special lookup (no characterId string checks). */
+  special(name, fallback) {
+    return this.characterDef.specialConfig?.[name] ?? fallback;
   }
 
   handleInput(time, bulletGroup) {
@@ -190,17 +197,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   fire(bulletGroup) {
-    if (this.powerups.tripleShot) {
-      // Center bullet
-      this.spawnBullet(bulletGroup, 0, -this.bulletSpeed);
-      // Left angled
-      this.spawnBullet(bulletGroup, -this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
-      // Right angled
-      this.spawnBullet(bulletGroup, this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
-      this.scene.audio.playSfx('sfxTripleShoot', { volume: 0.5 });
-    } else {
+    // Timed triple shot stacks on top of the run-persistent weapon level.
+    const level = Math.min(2, (this.weaponLevel || 0) + (this.powerups.tripleShot ? 1 : 0));
+
+    if (level === 0) {
       this.spawnBullet(bulletGroup, 0, -this.bulletSpeed);
       this.scene.audio.playSfx('sfxShoot', { volume: 0.5 });
+      return;
+    }
+
+    this.scene.audio.playSfx('sfxTripleShoot', { volume: 0.5 });
+    this.spawnBullet(bulletGroup, 0, -this.bulletSpeed);
+    if (level === 1) {
+      this.spawnBullet(bulletGroup, -this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
+      this.spawnBullet(bulletGroup, this.bulletSpeed * 0.3, -this.bulletSpeed * 0.9);
+    } else {
+      // Five-way fan
+      [-0.55, -0.28, 0.28, 0.55].forEach((f) => {
+        this.spawnBullet(bulletGroup, this.bulletSpeed * f, -this.bulletSpeed * (0.9 - Math.abs(f) * 0.25));
+      });
     }
   }
 
@@ -213,6 +228,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     bullet.setVelocity(vx, vy);
     bullet.lifespan = 1500;
     bullet.birth = this.scene.time.now;
+    const laser = Object.values(POWERUP_TYPES).find((p) => p.effect === 'pierce');
+    bullet.pierceLeft = this.powerups.pierce ? (laser?.pierceCount || 3) : 0;
   }
 
   takeDamage() {
@@ -245,11 +262,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  activatePowerup(type) {
-    const config = POWERUP_TYPES[type.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()];
+  /** Activate a timed effect. `durationOverride` restores carried-over time. */
+  activatePowerup(effect, durationOverride = null) {
+    const config = Object.values(POWERUP_TYPES).find((p) => p.effect === effect);
     if (!config || !config.duration) return;
 
-    const key = type;
+    const key = effect;
     this.powerups[key] = true;
 
     // Clear existing timer for this powerup
@@ -264,14 +282,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.body.setOffset(12, 4);
     }
 
-    // Brainiac: powerups last 50% longer
-    let duration = config.duration;
-    if (this.characterId === 'brainiac') {
-      duration *= this.characterDef.specialConfig.durationMult;
-    }
+    // Brainiac-style specials apply generically through config
+    const duration = durationOverride ?? config.duration * this.special('durationMult', 1);
 
     this.powerupTimers[key] = this.scene.time.delayedCall(duration, () => {
       this.clearPowerup(key);
+    });
+  }
+
+  /** Snapshot active buff timers into run state before a scene transition. */
+  serializePowerups() {
+    const snapshot = {};
+    Object.keys(this.powerupTimers).forEach((key) => {
+      const timer = this.powerupTimers[key];
+      const remaining = Math.max(0, timer.delay - timer.getElapsed());
+      if (remaining > 50) snapshot[key] = remaining;
+    });
+    return snapshot;
+  }
+
+  /** Restore carried-over buffs after a new Player is created. */
+  restorePowerups(snapshot = {}) {
+    Object.keys(snapshot).forEach((key) => {
+      if (this.powerups[key] !== undefined) this.activatePowerup(key, snapshot[key]);
     });
   }
 

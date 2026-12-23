@@ -392,6 +392,76 @@ export function generateTextures(scene) {
   g.lineBetween(10, 4, 16, 10);
   g.generateTexture('tripleShot', 20, 14);
 
+  // --- Phase 4 powerup icons (20x20 unless noted) ---
+  g.clear();
+  g.fillStyle(0x44ff88, 0.9);
+  g.fillCircle(10, 10, 9);
+  g.fillStyle(0xffffff, 1);
+  g.fillRect(9, 4, 2, 12);
+  g.fillRect(4, 9, 12, 2);
+  g.generateTexture('extraLife', 20, 20);
+
+  g.clear();
+  g.lineStyle(2, 0xffffff, 0.9);
+  g.strokeCircle(10, 10, 8);
+  g.lineStyle(1, 0xffffff, 0.5);
+  g.strokeCircle(10, 10, 4);
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(10, 10, 2);
+  g.generateTexture('shockwave', 20, 20);
+
+  g.clear();
+  g.fillStyle(0xffdd44, 0.9);
+  g.fillRoundedRect(1, 3, 18, 14, 3);
+  g.fillStyle(0x332200, 1);
+  g.fillTriangle(4, 6, 4, 14, 9, 10);
+  g.fillTriangle(11, 6, 16, 6, 13, 10);
+  g.fillTriangle(11, 14, 16, 14, 13, 10);
+  g.generateTexture('scoreMultiplier', 20, 20);
+
+  g.clear();
+  g.lineStyle(4, 0x44ffff, 0.9);
+  g.beginPath();
+  g.arc(10, 10, 7, Math.PI, 0, false);
+  g.strokePath();
+  g.fillStyle(0x44ffff, 1);
+  g.fillRect(2, 9, 4, 5);
+  g.fillRect(14, 9, 4, 5);
+  g.generateTexture('energyMagnet', 20, 20);
+
+  g.clear();
+  g.fillStyle(0xff4444, 0.9);
+  g.fillTriangle(10, 0, 4, 12, 16, 12);
+  g.fillRect(7, 12, 6, 8);
+  g.fillStyle(0xffffff, 0.9);
+  g.fillRect(9, 2, 2, 14);
+  g.generateTexture('piercingLaser', 20, 20);
+
+  g.clear();
+  g.fillStyle(0xff88ff, 0.9);
+  g.fillCircle(10, 10, 5);
+  g.lineStyle(2, 0xff88ff, 0.8);
+  g.strokeCircle(10, 10, 8);
+  g.fillTriangle(10, 0, 7, 5, 13, 5);
+  g.generateTexture('homingShot', 20, 20);
+
+  g.clear();
+  g.fillStyle(0x4488ff, 0.9);
+  g.fillRoundedRect(3, 2, 14, 16, 3);
+  g.fillStyle(0x88bbff, 0.9);
+  g.fillRoundedRect(6, 5, 8, 10, 2);
+  g.lineStyle(2, 0xffffff, 0.9);
+  g.lineBetween(2, 14, 18, 6);
+  g.generateTexture('reflectShield', 20, 22);
+
+  g.clear();
+  g.fillStyle(0xaaaaff, 0.9);
+  g.fillCircle(10, 10, 8);
+  g.lineStyle(2, 0xffffff, 0.9);
+  g.lineBetween(10, 10, 10, 4);
+  g.lineBetween(10, 10, 15, 12);
+  g.generateTexture('bulletTime', 20, 20);
+
   // --- Wall tissue texture tile ---
   g.clear();
   g.fillStyle(0xcc4466, 1);

@@ -106,31 +106,79 @@ export const BASE_SPAWN_INTERVAL = 1200;
 export const MIN_SPAWN_INTERVAL = 400;
 export const SPAWN_INTERVAL_DECREASE = 50; // per level
 
-// Collectibles
-// `category`, `label`, `color` and `icon` let HUD/Instructions render from
-// config (Phase 8) and give Phase 4 a shape to add new powerups to.
+// Collectibles / powerups (Phase 4)
+//
+// `icon` is the texture key, `effect` the logical behavior key (also the Player
+// powerup key), `category` drives HUD/Instructions/drops, and `dropWeight`
+// controls how often it appears as an enemy drop. Timed effects carry
+// `duration`; instant effects are resolved in GameScene.applyPowerup().
 export const POWERUP_TYPES = {
   ENERGY: {
-    key: 'energy', score: 25, category: 'instant', label: 'Energy',
-    desc: '+25 points', color: 0xffff44, icon: 'energy',
+    key: 'energy', effect: 'score', score: 25, category: 'instant', label: 'Energy',
+    desc: '+25 points', color: 0xffff44, icon: 'energy', dropWeight: 0,
   },
   SPEED_BOOST: {
-    key: 'speedBoost', duration: 5000, category: 'timed', label: 'Speed Boost',
-    desc: '5s faster movement & scroll', color: 0x44ffff, icon: 'speedBoost',
+    key: 'speedBoost', effect: 'speedBoost', duration: 5000, category: 'timed',
+    label: 'Speed Boost', desc: '5s faster movement & scroll',
+    color: 0x44ffff, icon: 'speedBoost', dropWeight: 3,
   },
   RAPID_FIRE: {
-    key: 'rapidFire', duration: 5000, fireRate: 120, category: 'timed', label: 'Rapid Fire',
-    desc: '5s machine gun', color: 0xff4444, icon: 'rapidFire',
+    key: 'rapidFire', effect: 'rapidFire', duration: 5000, fireRate: 120, category: 'timed',
+    label: 'Rapid Fire', desc: '5s machine gun',
+    color: 0xff4444, icon: 'rapidFire', dropWeight: 3,
   },
   SHIELD: {
-    key: 'shield', duration: 8000, category: 'timed', label: 'Shield',
-    desc: '8s absorbs one hit', color: 0x4488ff, icon: 'shieldPickup',
+    key: 'shield', effect: 'shield', duration: 8000, category: 'timed',
+    label: 'Shield', desc: '8s absorbs one hit',
+    color: 0x4488ff, icon: 'shieldPickup', dropWeight: 3,
   },
   TRIPLE_SHOT: {
-    key: 'tripleShot', duration: 6000, category: 'timed', label: 'Triple Shot',
-    desc: '6s three-way fire', color: 0xff44ff, icon: 'tripleShot',
+    key: 'tripleShot', effect: 'tripleShot', duration: 6000, category: 'timed',
+    label: 'Triple Shot', desc: '6s three-way fire',
+    color: 0xff44ff, icon: 'tripleShot', dropWeight: 3,
+  },
+  EXTRA_LIFE: {
+    key: 'extraLife', effect: 'extraLife', category: 'instant',
+    label: '1-Up', desc: '+1 life',
+    color: 0x44ff88, icon: 'extraLife', dropWeight: 1,
+  },
+  SHOCKWAVE: {
+    key: 'shockwave', effect: 'screenClear', category: 'instant',
+    label: 'Shockwave', desc: 'Clears the screen',
+    color: 0xffffff, icon: 'shockwave', dropWeight: 1,
+  },
+  SCORE_MULTIPLIER: {
+    key: 'scoreMultiplier', effect: 'scoreMult', value: 2, duration: 8000, category: 'timed',
+    label: 'x2 Score', desc: '8s double score',
+    color: 0xffdd44, icon: 'scoreMultiplier', dropWeight: 2,
+  },
+  ENERGY_MAGNET: {
+    key: 'energyMagnet', effect: 'magnet', radius: 160, duration: 8000, category: 'timed',
+    label: 'Magnet', desc: '8s pulls energy in',
+    color: 0x44ffff, icon: 'energyMagnet', dropWeight: 2,
+  },
+  PIERCING_LASER: {
+    key: 'piercingLaser', effect: 'pierce', pierceCount: 3, duration: 7000, category: 'timed',
+    label: 'Laser', desc: '7s piercing shots',
+    color: 0xff4444, icon: 'piercingLaser', dropWeight: 2,
+  },
+  HOMING_SHOT: {
+    key: 'homingShot', effect: 'homing', duration: 7000, category: 'timed',
+    label: 'Homing', desc: '7s seeking shots',
+    color: 0xff88ff, icon: 'homingShot', dropWeight: 2,
+  },
+  REFLECT_SHIELD: {
+    key: 'reflectShield', effect: 'reflect', duration: 7000, category: 'timed',
+    label: 'Reflect', desc: '7s bounces bullets back',
+    color: 0x88bbff, icon: 'reflectShield', dropWeight: 2,
+  },
+  BULLET_TIME: {
+    key: 'bulletTime', effect: 'bulletTime', worldMult: 0.5, duration: 5000, category: 'timed',
+    label: 'Bullet Time', desc: '5s slows the world',
+    color: 0xaaaaff, icon: 'bulletTime', dropWeight: 2,
   },
 };
+
 export const POWERUP_DROP_CHANCE = 0.25;
 export const ENERGY_SPAWN_INTERVAL = 3000;
 

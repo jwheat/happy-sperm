@@ -74,15 +74,18 @@ export class InstructionsScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     Object.values(POWERUP_TYPES).forEach((p, i) => {
-      const py = 395 + i * 30;
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 16 + col * 240;
+      const py = 395 + row * 30;
       const color = '#' + p.color.toString(16).padStart(6, '0');
-      this.add.image(40, py, p.icon).setScale(1).setOrigin(0.5);
-      this.add.text(65, py - 8, p.label, { ...labelStyle, fontSize: '11px', color }).setOrigin(0, 0);
-      this.add.text(65, py + 7, p.desc, dimStyle).setOrigin(0, 0);
+      this.add.image(x + 12, py, p.icon).setScale(0.9).setOrigin(0.5);
+      this.add.text(x + 26, py - 9, p.label, { ...labelStyle, fontSize: '10px', color }).setOrigin(0, 0);
+      this.add.text(x + 26, py + 4, p.desc, { ...dimStyle, fontSize: '9px' }).setOrigin(0, 0);
     });
 
     // Goal
-    y = 555;
+    y = 610;
     this.add.text(GAME_WIDTH / 2, y, `Survive all ${STAGES.length} stages and reach the egg!`, {
       fontSize: '12px', fontFamily: 'Bungee', color: '#ff88aa',
     }).setOrigin(0.5);

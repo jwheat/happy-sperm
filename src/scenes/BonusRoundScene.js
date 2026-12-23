@@ -22,7 +22,7 @@ import {
 import { Player } from '../entities/Player.js';
 import { Bullet } from '../entities/Bullet.js';
 import { TouchControls } from '../ui/TouchControls.js';
-import { patchRunState } from '../utils/RunState.js';
+import { getRunState, patchRunState } from '../utils/RunState.js';
 
 export class BonusRoundScene extends Phaser.Scene {
   constructor() {
@@ -38,6 +38,7 @@ export class BonusRoundScene extends Phaser.Scene {
     this.bonusOver = false;
     this.bonusScore = 0;
     this.wavesCleared = 0;
+    this.powerupSyncTimer = 0;
   }
 
   create() {
@@ -60,8 +61,9 @@ export class BonusRoundScene extends Phaser.Scene {
       });
     }
 
-    // Player
+    // Player (carry buffs through the bonus round)
     this.player = new Player(this, GAME_WIDTH / 2, GAME_HEIGHT - 80, this.characterId);
+    this.player.restorePowerups(getRunState(this).powerups || {});
 
     // Touch controls
     this.touchControls = new TouchControls(this);
@@ -157,6 +159,7 @@ export class BonusRoundScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-ESC', this.skipScene, this);
       this.input.keyboard.removeAllKeys(true);
       if (this.touchControls) this.touchControls.destroy();
+      // Buff snapshots are synced during update() — timers are gone by shutdown
     });
 
     this.audio.playSfx('sfxPowerup', { volume: 0.3 });
@@ -241,6 +244,13 @@ export class BonusRoundScene extends Phaser.Scene {
 
   update(time, delta) {
     if (this.bonusOver) return;
+
+    // Keep carried-over buffs fresh in run state
+    this.powerupSyncTimer += delta;
+    if (this.powerupSyncTimer >= 250) {
+      this.powerupSyncTimer = 0;
+      if (this.player) patchRunState(this, { powerups: this.player.serializePowerups() });
+    }
 
     // Scrolling stars
     this.bgGraphics.clear();
@@ -476,6 +486,7 @@ export class BonusRoundScene extends Phaser.Scene {
       lives: this.lives,
       totalTime: this.totalTime,
       character: this.characterId,
+      powerups: this.player ? this.player.serializePowerups() : {},
     });
 
     this.time.delayedCall(2000, () => {

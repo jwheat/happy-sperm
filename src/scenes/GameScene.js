@@ -109,8 +109,9 @@ export class GameScene extends Phaser.Scene {
     this.leftWall.setVisible(false);
     this.rightWall.setVisible(false);
 
-    // Player
+    // Player (restore buffs carried over from the previous stage/bonus round)
     this.player = new Player(this, GAME_WIDTH / 2, GAME_HEIGHT - 80, this.characterId);
+    this.player.restorePowerups(getRunState(this).powerups || {});
 
     // Touch controls (only visible on touch devices)
     this.touchControls = new TouchControls(this);
@@ -215,6 +216,7 @@ export class GameScene extends Phaser.Scene {
     this.debrisSpawnInterval = rules.debrisInterval ?? 8000;
     this.energyTimer = 0;
     this.debrisTimer = 0;
+    this.powerupSyncTimer = 0;
     this.playerInZone = null; // track current zone for HUD events
 
     // Stage name display
@@ -244,6 +246,8 @@ export class GameScene extends Phaser.Scene {
     // Clean up on shutdown
     this.events.once('shutdown', () => {
       this.events.off('enemyTrail', this.onEnemyTrail, this);
+      // Powerups are synced into run state during update(); Player.destroy()
+      // clears timers on shutdown, so a snapshot here would be empty.
       this.input.keyboard.removeAllKeys(true);
       if (this.touchControls) this.touchControls.destroy();
       if (this.stageTheme) this.stageTheme.destroy();
@@ -309,34 +313,48 @@ export class GameScene extends Phaser.Scene {
     // Constrain player to tube
     this.constrainToTube(this.player);
 
+    // Keep carried-over buffs fresh in run state (Player.destroy clears timers on shutdown)
+    this.powerupSyncTimer += delta;
+    if (this.powerupSyncTimer >= 250) {
+      this.powerupSyncTimer = 0;
+      this.syncPowerups();
+    }
+
+    // Bullet time slows world entities without changing stage progress
+    const btCfg = Object.values(POWERUP_TYPES).find((p) => p.effect === 'bulletTime');
+    const worldMult = this.player.powerups.bulletTime ? (btCfg?.worldMult ?? 0.5) : 1;
+    const entityScroll = this.effectiveScrollSpeed * worldMult;
+
     // Update bullets
     this.playerBullets.getChildren().forEach((b) => b.update(time));
     this.enemyBullets.getChildren().forEach((b) => b.update(time));
+    if (this.player.powerups.homing) this.steerHomingBullets();
 
     // Update enemies with current effective scroll speed
     this.enemies.getChildren().forEach((enemy) => {
       if (enemy.active) {
-        enemy.update(time, delta, this.player.x, this.player.y, this.enemyBullets, this.effectiveScrollSpeed);
+        enemy.update(time, delta * worldMult, this.player.x, this.player.y, this.enemyBullets, entityScroll);
       }
     });
 
     // Update collectibles with current effective scroll speed
     this.collectibles.getChildren().forEach((c) => {
-      if (c.active) c.update(this.effectiveScrollSpeed);
+      if (c.active) c.update(entityScroll);
     });
+
+    // Energy magnet pulls pickups toward the player
+    if (this.player.powerups.magnet) this.applyMagnet();
 
     // Update debris clouds
     this.debrisClouds.getChildren().forEach((cloud) => {
-      if (cloud.active) cloud.update(this.effectiveScrollSpeed);
+      if (cloud.active) cloud.update(entityScroll);
     });
 
     // Spawn enemies
     this.spawnDirector.update(delta, this.stageComplete);
 
-    // Spawn energy pickups (Lucky gets them faster)
-    const energyInterval = this.characterId === 'lucky'
-      ? this.energySpawnInterval * this.characterDef.specialConfig.energyIntervalMult
-      : this.energySpawnInterval;
+    // Spawn energy pickups (character specials apply generically via config)
+    const energyInterval = this.energySpawnInterval * this.special('energyIntervalMult', 1);
     this.energyTimer += delta;
     if (this.energyTimer >= energyInterval) {
       this.spawnCollectible('energy');
@@ -458,6 +476,45 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  syncPowerups() {
+    if (this.player) patchRunState(this, { powerups: this.player.serializePowerups() });
+  }
+
+  /** Homing shot: gently steer player bullets toward the nearest hostile enemy. */
+  steerHomingBullets() {
+    const targets = this.enemies.getChildren().filter((e) => e.active && e.config.hostile);
+    if (targets.length === 0) return;
+
+    this.playerBullets.getChildren().forEach((bullet) => {
+      if (!bullet.active) return;
+      let best = null;
+      let bestDist = Infinity;
+      targets.forEach((enemy) => {
+        const d = Phaser.Math.Distance.Between(bullet.x, bullet.y, enemy.x, enemy.y);
+        if (d < bestDist) { bestDist = d; best = enemy; }
+      });
+      if (!best) return;
+      const angle = Phaser.Math.Angle.Between(bullet.x, bullet.y, best.x, best.y);
+      const speed = this.player.bulletSpeed;
+      bullet.body.velocity.x = Phaser.Math.Linear(bullet.body.velocity.x, Math.cos(angle) * speed, 0.08);
+      bullet.body.velocity.y = Phaser.Math.Linear(bullet.body.velocity.y, Math.sin(angle) * speed, 0.08);
+    });
+  }
+
+  /** Energy magnet: pull energy pickups toward the player. */
+  applyMagnet() {
+    const cfg = Object.values(POWERUP_TYPES).find((p) => p.effect === 'magnet');
+    const radius = cfg?.radius ?? 160;
+    this.collectibles.getChildren().forEach((c) => {
+      if (!c.active || c.collectibleType !== 'energy') return;
+      const d = Phaser.Math.Distance.Between(c.x, c.y, this.player.x, this.player.y);
+      if (d < radius && d > 1) {
+        c.x += (this.player.x - c.x) * 0.08;
+        c.y += (this.player.y - c.y) * 0.08;
+      }
+    });
+  }
+
   // --- Spawning ---
   spawnEnemy(typeKey = null, xOverride = null, yOverride = null) {
     const type = typeKey || this.spawnDirector.selectEnemyType();
@@ -495,15 +552,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnPowerupDrop(x, y, force = false) {
-    const dropChance = this.characterId === 'lucky'
-      ? POWERUP_DROP_CHANCE * this.characterDef.specialConfig.dropMult
-      : POWERUP_DROP_CHANCE;
+    const dropChance = POWERUP_DROP_CHANCE * this.special('dropMult', 1);
     if (!force && Math.random() > dropChance) return;
 
-    const types = Object.values(POWERUP_TYPES)
-      .filter((p) => p.category === 'timed')
-      .map((p) => p.icon);
-    const type = Phaser.Utils.Array.GetRandom(types);
+    const pool = Object.values(POWERUP_TYPES).filter((p) => (p.dropWeight || 0) > 0);
+    const total = pool.reduce((sum, p) => sum + p.dropWeight, 0);
+    let roll = Math.random() * total;
+    let chosen = pool[0];
+    for (const p of pool) {
+      roll -= p.dropWeight;
+      if (roll <= 0) { chosen = p; break; }
+    }
+    const type = chosen.icon;
     let collectible = this.collectibles.getFirstDead(false);
     if (collectible) {
       collectible.spawn(x, y, type, this.scrollSpeed);
@@ -592,9 +652,16 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /** Generic character-special lookup (no characterId string checks). */
+  special(name, fallback) {
+    return this.characterDef.specialConfig?.[name] ?? fallback;
+  }
+
   addScore(points) {
-    if (this.characterId === 'brainiac') {
-      points = Math.floor(points * this.characterDef.specialConfig.scoreMult);
+    points = Math.floor(points * this.special('scoreMult', 1));
+    if (this.player && this.player.powerups.scoreMult) {
+      const cfg = Object.values(POWERUP_TYPES).find((p) => p.effect === 'scoreMult');
+      points *= cfg?.value ?? 2;
     }
     this.score += points;
     patchRunState(this, { score: this.score });
@@ -605,7 +672,9 @@ export class GameScene extends Phaser.Scene {
   onBulletHitEnemy(bullet, enemy) {
     if (!bullet.active || !enemy.active) return;
 
-    bullet.kill();
+    // Piercing laser shots survive a few enemy hits
+    if (bullet.pierceLeft > 0) bullet.pierceLeft--;
+    else bullet.kill();
     this.stageStats.shotsHit++;
 
     // Spy Hunter-style specials: civilian penalty / weapons van
@@ -623,9 +692,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   grantSupplyPod(enemy) {
-    this.player.activatePowerup('tripleShot');
-    this.events.emit('showMessage', 'WEAPON POD!');
-    this.events.emit('powerupChanged', 'tripleShot', true);
+    // Run-persistent weapon upgrade (single -> triple -> five-way)
+    const run = getRunState(this);
+    const level = Math.min(2, (run.upgrades?.weaponLevel || 0) + 1);
+    patchRunState(this, { upgrades: { ...run.upgrades, weaponLevel: level } });
+    this.player.weaponLevel = level;
+    this.events.emit('showMessage', level >= 2 ? 'FIVE-WAY CANNON!' : 'WEAPON POD: TRIPLE!');
     this.addScore(enemy.scoreValue);
     this.fx.floatingText(enemy.x, enemy.y, 'WEAPON!', '#ffdd44');
     this.audio.playSfx('sfxPowerup', { volume: 0.5 });
@@ -689,6 +761,24 @@ export class GameScene extends Phaser.Scene {
   onEnemyBulletHitPlayer(player, bullet) {
     if (!bullet.active || !player.active) return;
 
+    // Reflect shield: bounce the shot back as a player bullet, take no damage
+    if (player.powerups.reflect) {
+      const vx = bullet.body.velocity.x;
+      const vy = bullet.body.velocity.y;
+      bullet.kill();
+      const reflected = this.playerBullets.getFirstDead(false);
+      if (reflected) {
+        reflected.enableBody(true, player.x, player.y - 10, true, true);
+        reflected.setVelocity(-vx * 0.8, -Math.abs(vy) * 1.2);
+        reflected.birth = this.time.now;
+        reflected.lifespan = 1500;
+        reflected.pierceLeft = 0;
+      }
+      this.fx.shockwave(player.x, player.y, 0x88bbff, 26, 220);
+      this.audio.playSfx('sfxPickup', { volume: 0.3 });
+      return;
+    }
+
     bullet.kill();
 
     if (player.takeDamage()) {
@@ -721,43 +811,64 @@ export class GameScene extends Phaser.Scene {
     if (!player.active || !collectible.active) return;
 
     const type = collectible.collectibleType;
-    collectible.pickupEffect();
+    const cfg = Object.values(POWERUP_TYPES).find((p) => p.icon === type);
+    if (!cfg) return;
 
-    switch (type) {
-      case 'energy':
+    collectible.pickupEffect();
+    this.applyPowerup(cfg);
+  }
+
+  /** Resolve any powerup config: instant effects or a timed buff. */
+  applyPowerup(cfg) {
+    switch (cfg.effect) {
+      case 'score':
         this.addScore(SCORE_ENERGY);
         this.stageStats.energyCollected++;
         this.audio.playSfx('sfxPickup', { volume: 0.4 });
+        return;
+
+      case 'extraLife':
+        if (this.lives < RATING.maxLives) {
+          this.lives++;
+          patchRunState(this, { lives: this.lives });
+          this.events.emit('livesChanged', this.lives);
+        }
+        this.events.emit('showMessage', '1-UP!');
+        this.fx.floatingText(this.player.x, this.player.y - 30, '1-UP!', '#44ff88');
+        this.audio.playSfx('sfxPowerup', { volume: 0.5 });
         break;
-      case 'speedBoost':
-        player.activatePowerup('speedBoost');
-        this.events.emit('showMessage', 'Speed Boost!');
-        this.events.emit('powerupChanged', 'speedBoost', true);
-        this.stageStats.powerupsCollected++;
-        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
+
+      case 'screenClear':
+        this.clearScreen();
         break;
-      case 'rapidFire':
-        player.activatePowerup('rapidFire');
-        this.events.emit('showMessage', 'Rapid Fire!');
-        this.events.emit('powerupChanged', 'rapidFire', true);
-        this.stageStats.powerupsCollected++;
-        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
-        break;
-      case 'shieldPickup':
-        player.activatePowerup('shield');
-        this.events.emit('showMessage', 'Shield Active!');
-        this.events.emit('powerupChanged', 'shield', true);
-        this.stageStats.powerupsCollected++;
-        this.audio.playSfx('sfxPowerup', { volume: 0.4 });
-        break;
-      case 'tripleShot':
-        player.activatePowerup('tripleShot');
-        this.events.emit('showMessage', 'Triple Shot!');
-        this.events.emit('powerupChanged', 'tripleShot', true);
-        this.stageStats.powerupsCollected++;
+
+      default:
+        this.player.activatePowerup(cfg.effect);
+        this.events.emit('showMessage', `${cfg.label}!`);
+        this.events.emit('powerupChanged', cfg.effect, true);
         this.audio.playSfx('sfxPowerup', { volume: 0.4 });
         break;
     }
+
+    if (cfg.effect !== 'score') this.stageStats.powerupsCollected++;
+  }
+
+  /** Shockwave pickup: wipe the screen without triggering enemy death effects. */
+  clearScreen() {
+    this.enemies.getChildren().slice().forEach((enemy) => {
+      if (!enemy.active) return;
+      if (enemy.config.friendly) { enemy.deactivate(); return; }
+      this.addScore(Math.floor(enemy.scoreValue / 2));
+      this.stageStats.enemiesKilled++;
+      this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
+      enemy.deactivate();
+    });
+    this.enemyBullets.getChildren().forEach((b) => { if (b.active) b.kill(); });
+    this.fx.shockwave(GAME_WIDTH / 2, GAME_HEIGHT / 2, 0xffffff, 260, 450);
+    this.fx.shockwave(this.player.x, this.player.y, 0xffffff, 160, 350);
+    this.cameras.main.flash(300, 255, 255, 255);
+    this.events.emit('showMessage', 'SHOCKWAVE!');
+    this.audio.playSfx('sfxExplosion', { volume: 0.5 });
   }
 
   onReachEgg() {
@@ -783,6 +894,7 @@ export class GameScene extends Phaser.Scene {
 
     // Victory flash
     this.cameras.main.flash(1000, 255, 255, 255);
+    this.syncPowerups();
 
     // Final stage gets a rating summary before the victory screen.
     this.time.delayedCall(2000, () => {
@@ -813,6 +925,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.lives <= 0) {
       this.gameOver = true;
+      patchRunState(this, { powerups: {} }); // death wipes buffs
       if (this.save) {
         this.save.addStats({ gamesPlayed: 1 });
         this.save.addHighScore({
@@ -897,6 +1010,7 @@ export class GameScene extends Phaser.Scene {
       totalTime: this.totalTime,
     });
 
+    this.syncPowerups();
     this.scene.stop('HudScene');
     this.scene.start('StageClearScene', {
       stage: this.currentStage + 1,

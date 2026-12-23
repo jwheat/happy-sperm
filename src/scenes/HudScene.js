@@ -1,26 +1,8 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
 import { evaluateStage, starString, nextStarText } from '../utils/Rating.js';
 
-const POWERUP_BAR_COLORS = {
-  speedBoost: 0x44ff44,
-  rapidFire:  0xff4444,
-  shield:     0x4488ff,
-  tripleShot: 0xff44ff,
-};
-
-const POWERUP_LABELS = {
-  speedBoost: 'SPD',
-  rapidFire:  'RAP',
-  shield:     'SHD',
-  tripleShot: 'TRI',
-};
-
-const POWERUP_CONFIG_KEYS = {
-  speedBoost: 'SPEED_BOOST',
-  rapidFire:  'RAPID_FIRE',
-  shield:     'SHIELD',
-  tripleShot: 'TRIPLE_SHOT',
-};
+// Powerup bars are generated from POWERUP_TYPES (Phase 4).
+const POWERUP_DEFS = Object.values(POWERUP_TYPES).filter((p) => p.category === 'timed');
 
 const BAR_WIDTH = 100;
 const BAR_HEIGHT = 8;
@@ -80,25 +62,25 @@ export class HudScene extends Phaser.Scene {
       GAME_WIDTH / 2 - 100, 28, 0, 6, 0x44ff44
     ).setOrigin(0, 0.5);
 
-    // Powerup timer bars
-    this.powerupBarsBg = this.add.rectangle(0, 34, 140, 4 * BAR_SPACING + 4, 0x000000, 0.45)
+    // Powerup timer bars — one hidden entry per timed config, stacked when active
+    this.powerupBarsBg = this.add.rectangle(0, 34, 140, BAR_SPACING + 4, 0x000000, 0.45)
       .setOrigin(0, 0).setAlpha(0);
     this.powerupBars = {};
-    const barKeys = ['speedBoost', 'rapidFire', 'shield', 'tripleShot'];
-    barKeys.forEach((key, i) => {
+    POWERUP_DEFS.forEach((cfg, i) => {
       const y = BAR_TOP + i * BAR_SPACING;
-      const label = this.add.text(8, y, POWERUP_LABELS[key], {
+      const color = '#' + cfg.color.toString(16).padStart(6, '0');
+      const label = this.add.text(8, y, cfg.label.slice(0, 3).toUpperCase(), {
         fontSize: '9px',
         fontFamily: 'monospace',
-        color: '#' + POWERUP_BAR_COLORS[key].toString(16).padStart(6, '0'),
+        color,
       }).setOrigin(0, 0.5).setAlpha(0);
 
       const bg = this.add.rectangle(32, y, BAR_WIDTH, BAR_HEIGHT, 0x222222)
         .setOrigin(0, 0.5).setAlpha(0);
-      const fill = this.add.rectangle(32, y, BAR_WIDTH, BAR_HEIGHT, POWERUP_BAR_COLORS[key])
+      const fill = this.add.rectangle(32, y, BAR_WIDTH, BAR_HEIGHT, cfg.color)
         .setOrigin(0, 0.5).setAlpha(0);
 
-      this.powerupBars[key] = { label, bg, fill, active: false };
+      this.powerupBars[cfg.effect] = { label, bg, fill, active: false };
     });
 
     // Live star-rating progress
@@ -288,7 +270,8 @@ export class HudScene extends Phaser.Scene {
       this.starHintText.setText(nextStarText(rating));
     }
 
-    // Update powerup timer bars
+    // Update powerup timer bars, stacking only the active ones
+    let visible = 0;
     for (const key of Object.keys(this.powerupBars)) {
       const bar = this.powerupBars[key];
       const isActive = player.powerups[key];
@@ -298,10 +281,11 @@ export class HudScene extends Phaser.Scene {
         const elapsed = timer.getElapsed();
         const total = timer.delay;
         const remaining = Math.max(0, 1 - elapsed / total);
+        const y = BAR_TOP + visible * BAR_SPACING;
 
-        bar.label.setAlpha(1);
-        bar.bg.setAlpha(0.6);
-        bar.fill.setAlpha(0.9);
+        bar.label.setY(y).setAlpha(1);
+        bar.bg.setY(y).setAlpha(0.6);
+        bar.fill.setY(y).setAlpha(0.9);
         bar.fill.setSize(BAR_WIDTH * remaining, BAR_HEIGHT);
 
         // Flash when almost expired (last 20%)
@@ -310,6 +294,7 @@ export class HudScene extends Phaser.Scene {
         }
 
         bar.active = true;
+        visible++;
       } else if (bar.active) {
         // Just expired — hide
         bar.label.setAlpha(0);
@@ -319,8 +304,8 @@ export class HudScene extends Phaser.Scene {
       }
     }
 
-    // Show/hide powerup panel background
-    const anyActive = Object.values(this.powerupBars).some((b) => b.active);
-    this.powerupBarsBg.setAlpha(anyActive ? 1 : 0);
+    // Resize/show the panel to fit the visible bars
+    this.powerupBarsBg.setSize(140, Math.max(1, visible) * BAR_SPACING + 4);
+    this.powerupBarsBg.setAlpha(visible > 0 ? 1 : 0);
   }
 }

@@ -7,7 +7,7 @@
 
 ## Overall status
 
-**PHASES 0–3 COMPLETE — foundation, star ratings, 9 stages, and the expanded enemy roster implemented and verified.**
+**PHASES 0–4 COMPLETE — foundation, star ratings, 9 stages, enemies, and the expanded powerup system implemented and verified.**
 
 > **Temporary dev state:** audio is **muted** (`SaveManager.settings.muted = true`) at the user's
 > request while they listen to training. No sound/music code is being altered until Phase 6.
@@ -32,8 +32,12 @@
   animations, armor/telegraph/HP pips/death effects, Spy Hunter-style civilians and weapon pods,
   split/burst/trail death behaviors, and a config-generated Instructions roster.
   Details: `reports/phase-3-enemies-status.md`.
-- Current phase: **Phase 4 — Powerups**
-- Next action: execute Phase 4 from `PHASES.md` §8 and `reports/phase-4-powerups-status.md`.
+- Phase 4 delivered: 8 new powerups (1-up, shockwave, x2 score, magnet, piercing laser, homing,
+  reflect, bullet time), run-persistent weapon upgrades via the Supply Pod, stacking/upgrade shot
+  levels, buff carry-over across stages and bonus rounds, config-driven HUD bars, and generic
+  character specials. Details: `reports/phase-4-powerups-status.md`.
+- Current phase: **Phase 5 — Boss & fertilization finale**
+- Next action: execute Phase 5 from `PHASES.md` §9 and `reports/phase-5-boss-status.md`.
 - Blocker: none.
 
 ## Phase table
@@ -44,8 +48,8 @@
 | 1 | Star ratings & meta progression | **DONE (verified)** | 0 | `reports/phase-1-star-ratings-status.md` |
 | 2 | More levels & visual theming | **DONE (verified)** | 1 | `reports/phase-2-levels-theming-status.md` |
 | 3 | Enemies | **DONE (verified)** | 2 | `reports/phase-3-enemies-status.md` |
-| 4 | Powerups | **NOT STARTED** (current) | 2 | `reports/phase-4-powerups-status.md` |
-| 5 | Boss & fertilization finale | NOT STARTED | 3, 4 | create when started |
+| 4 | Powerups | **DONE (verified)** | 2 | `reports/phase-4-powerups-status.md` |
+| 5 | Boss & fertilization finale | **NOT STARTED** (current) | 3, 4 | `reports/phase-5-boss-status.md` |
 | 6 | Sound overhaul | NOT STARTED | 0 (parallelizable) | create when started |
 | 7 | Graphics polish & performance | NOT STARTED | 0, 2 (mostly) | create when started |
 | 8 | Fixes & docs | NOT STARTED | 7 | create when started |
@@ -56,14 +60,15 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 4 — Powerups.** Add new powerups (1-up, screen-clear shockwave, x2 multiplier, energy
-magnet, piercing laser, homing shot, reflecting shield, bullet-time, run-persistent weapon
-upgrade), upgrade levels, stacking timers, carry-over across stages via run state, and HUD icons
-generated from `POWERUP_TYPES`. Make Lucky/Brainiac specials apply generically through config.
+**Phase 5 — Boss & fertilization finale.** Add `Boss.js` / boss phase: "The Ovum Guardian" with a
+segmented HP bar, 3 phases, telegraphed attacks, destructible weak points, a mini-boss on an earlier
+stage, boss HP bar in the HUD, boss SFX/music, and a fertilization cinematic before the victory
+summary.
 
-- Changes: `config.js`, `Player.js`, `GameScene.js`, `HudScene.js`, `Collectible.js`,
-  `TextureGenerator.js`, `InstructionsScene.js`, `RunState.js`
-- Full checklist + acceptance criteria: `reports/phase-4-powerups-status.md`
+- Changes: `config.js` (`STAGES[].boss`), new `src/entities/Boss.js`, `GameScene.js`, `HudScene.js`,
+  `TextureGenerator.js`, `StageClearScene.js`, `GameOverScene.js`
+- **Remember:** audio is muted until Phase 6; boss SFX/music can be wired but expect silence
+- Full checklist + acceptance criteria: `reports/phase-5-boss-status.md`
 
 ## Change log
 
@@ -75,6 +80,7 @@ generated from `POWERUP_TYPES`. Make Lucky/Brainiac specials apply generically t
 | 2026-12-23 | **Phase 1 complete.** Added `Rating.js` points-based multi-criteria ratings, `RATING`/`SCORE_STAR_BONUS` config, rating stat counters, `finalizeStage()`/`recordRating()` in `GameScene`, redesigned `StageClearScene` (star reveal + chimes + `Fx.starBurst` + objectives + finale variant), HUD star progress + intro card, `GameOverScene` top-5 high-score table + career stars, title/stage-select career stars, `sfxStar` chime, 3★ extra-life reward, and `SaveManager` storage-event sync for multi-tab safety. `npm run build` clean; browser tests covered 1★/2★/3★, finale summary, victory/lose screens, bonus-round handoff, and persistence across a fresh page load with zero console errors. Created `reports/phase-2-levels-theming-status.md`. |
 | 2026-12-23 | **Phase 2 complete.** Expanded `STAGES` to 9 themed stages with bounded monotonic tuning; added procedural `bgTile_<theme>` textures + `motes` tile, 2–3 parallax layers (1 with reduced effects), organic cilia walls with layered glow, animated stage intro card, paginated `StageSelectScene` (2 pages), weighted enemy pools, `SpawnDirector` waves/formations/breathers, and config-driven stage count in `InstructionsScene`. Muted audio at user request (`muted: true`) and added `AudioManager` storage-event sync so the mute applies across tabs; no sound/music content changed. `npm run build` clean; browser tests covered all 9 tiles, pagination, waves, reduced effects, stage-clear/bonus/finale/victory flows and zero console errors. Created `reports/phase-3-enemies-status.md`. |
 | 2026-12-23 | **Phase 3 complete.** Rewrote `Enemy.js` as a config-driven behavior system; added 6 enemy types (Cilia Turret, Macrophage, Virus Swarm, Spermicide Drone, Friendly Cell, Weapon Pod) with procedural textures/animations; armor deflection, telegraphs, HP pips, death particles/shockwaves/score popups; split/burst/guaranteed-drop/hazard-trail death behaviors; civilian penalty, weapon-pod weapon grant, special spawns and behavior-specific formations; config-generated Instructions roster. `npm run build` clean; browser tests covered all 10 enemy types, armor, civilian/pod interactions, split/burst/trail, spawn-director specials, Instructions, and stage-clear/bonus/finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-4-powerups-status.md`. |
+| 2026-12-23 | **Phase 4 complete.** Added 8 powerups with procedural icons, instant/timed effect resolution, weighted drops, x2 scoring, magnet/homing/pierce/reflect/bullet-time effects, shockwave screen clear, 1-up, run-persistent weapon upgrades (single→triple→five-way) from the Supply Pod, config-generated stacked HUD bars, buff carry-over across stages/bonus rounds via continuous run-state sync, and generic character-special lookups. `npm run build` clean; browser tests covered all 13 powerups, weapon upgrade, five-way fire, carry-over, character specials, Instructions layout, and finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-5-boss-status.md`. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
