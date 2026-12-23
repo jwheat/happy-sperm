@@ -257,7 +257,7 @@ export const STAGES = [
   },
   {
     name: 'Cilia Rapids', color: 0x44ddff, bgColor: 0x001f33, length: 220,
-    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'game', boss: null,
+    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'game', boss: 'ciliaWarden',
     scrollSpeed: 158,
     spawnRules: {
       interval: 1000, debrisInterval: 6200, energyInterval: 3000,
@@ -329,7 +329,7 @@ export const STAGES = [
   },
   {
     name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120,
-    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'game', boss: null,
+    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'game', boss: 'ovumGuardian',
     scrollSpeed: 190,
     spawnRules: {
       interval: 800, debrisInterval: 5400, energyInterval: 3000,
@@ -346,6 +346,28 @@ export const STAGES = [
     starCriteria: { kills2: 18, kills3: 36, parTime: 60 },
   },
 ];
+
+// Bosses (Phase 5)
+//
+// `patterns` cycle in order; phase increases as HP drops and speeds up attacks.
+// `mini`: defeating it resumes normal stage completion instead of the finale.
+// `musicTrack` is a hook for Phase 6's sound overhaul (currently 'game').
+export const BOSSES = {
+  ciliaWarden: {
+    key: 'ciliaWarden', name: 'CILIA WARDEN', hp: 30, phases: 2, score: 2000,
+    size: 100, radius: 42, baseY: 150, attackInterval: 2200, telegraph: 450,
+    patterns: ['aimed', 'radial', 'wall'],
+    weakPointCount: 2, weakPointHp: 3, weakPointDamage: 6, weakPointScore: 300,
+    addType: 'virusSwarm', mini: true, musicTrack: 'game',
+  },
+  ovumGuardian: {
+    key: 'ovumGuardian', name: 'OVUM GUARDIAN', hp: 60, phases: 3, score: 6000,
+    size: 140, radius: 58, baseY: 160, attackInterval: 1900, telegraph: 500,
+    patterns: ['radial', 'sweep', 'adds', 'wall', 'aimed'],
+    weakPointCount: 3, weakPointHp: 3, weakPointDamage: 8, weakPointScore: 500,
+    addType: 'virusSwarm', mini: false, musicTrack: 'game',
+  },
+};
 
 // Scoring
 export const SCORE_ENERGY = 25;

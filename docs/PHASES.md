@@ -52,8 +52,10 @@ branch from production builds.
   `KILLS_3_STAR=50`, not persisted, not used for anything, not shown elsewhere, and the final stage
   was never rated. **Phase 1 replaced this** with `Rating.evaluateStage()` (six weighted criteria),
   persisted records, rewards, high scores, HUD progress and a rated finale summary.
-- **No boss exists.** Final stage calls `spawnEgg()`; touching the egg → "FERTILIZED!" → win.
-  "Beat the boss and fertilize the egg" is only half implemented.
+- **At baseline there was no boss** (final stage just spawned the egg, touching it → win).
+  **Phase 5 added** `Boss.js`, the Ovum Guardian (3 phases, weak points, telegraphed attacks), a
+  Cilia Warden mini-boss, a segmented HUD boss bar, and a fertilization cinematic before the rated
+  finale. The premise is now complete.
 - 4 enemies at baseline (`whiteBloodCell`, `antibody`, `rivalSperm`, `mucusBlob`) with
   `zigzag`/`chase`/`shoots` flags; 5 powerups with flat 25% drop chance.
   **Phase 3 expanded to 10 config-driven enemy types** and added `CIVILIAN_PENALTY`.
@@ -227,7 +229,7 @@ character specials still correct, no pooled-object leaks.
 **Phase 4 delivered:** 13 powerups, 8 new icons, weighted drops, `applyPowerup()` generic effect
 resolution, `syncPowerups()` carry-over (continuous 250ms snapshot), config-driven stacked HUD bars,
 `special()` generic character specials, and `Player.weaponLevel` (single/triple/five-way) driven by
-the Supply Pod. `STAGES[].boss` is still `null` on every stage — Phase 5 fills it.
+the Supply Pod. Phase 5 then filled `STAGES[4].boss` / `STAGES[8].boss` with `BOSSES` configs.
 
 ## 9. Phase 5 — Boss & fertilization finale
 
@@ -241,6 +243,11 @@ the Supply Pod. `STAGES[].boss` is still `null` on every stage — Phase 5 fills
 
 **Acceptance:** boss beatable with each character, finale reachable from both normal play and stage
 select, victory/game-over flows intact.
+
+**Phase 5 delivered:** `BOSSES` config, `Boss.js` (phases/attacks/weak points), procedural boss
+textures/anims, boss-phase integration and colliders, multi-stage defeat explosions, segmented HUD
+bar, and `GameScene.startFertilization()`. `BOSSES[].musicTrack` remains `'game'` — Phase 6 supplies
+the dedicated boss track; no new SFX were added.
 
 ## 10. Phase 6 — Sound overhaul (isolated; parallelizable)
 

@@ -83,6 +83,13 @@ export class HudScene extends Phaser.Scene {
       this.powerupBars[cfg.effect] = { label, bg, fill, active: false };
     });
 
+    // Boss HP bar + phase indicator (hidden until a boss starts)
+    this.bossInfo = null;
+    this.bossBar = this.add.graphics();
+    this.bossText = this.add.text(GAME_WIDTH / 2, 88, '', {
+      fontSize: '11px', fontFamily: 'Bungee', color: '#ff8888',
+    }).setOrigin(0.5).setAlpha(0);
+
     // Live star-rating progress
     this.starText = this.add.text(GAME_WIDTH - 10, 44, '', {
       fontSize: '11px',
@@ -179,6 +186,35 @@ export class HudScene extends Phaser.Scene {
     gs.events.on('timerChanged', this.onTimerChanged);
     gs.events.on('zoneChanged', this.onZoneChanged);
 
+    this.onBossStart = (data) => {
+      this.bossInfo = { ...data, hp: data.maxHp, phase: 1 };
+      this.bossText.setAlpha(1);
+      this.drawBossBar();
+      this.showMessage(data.name);
+    };
+    this.onBossHpChanged = (data) => {
+      if (!this.bossInfo) return;
+      this.bossInfo.hp = data.hp;
+      this.bossInfo.phase = data.phase;
+      this.drawBossBar();
+    };
+    this.onBossPhaseChanged = (phase) => {
+      if (!this.bossInfo) return;
+      this.bossInfo.phase = phase;
+      this.drawBossBar();
+      this.showMessage(`PHASE ${phase}`);
+    };
+    this.onBossDefeated = () => {
+      this.bossInfo = null;
+      this.bossBar.clear();
+      this.bossText.setAlpha(0);
+    };
+
+    gs.events.on('bossStart', this.onBossStart);
+    gs.events.on('bossHpChanged', this.onBossHpChanged);
+    gs.events.on('bossPhaseChanged', this.onBossPhaseChanged);
+    gs.events.on('bossDefeated', this.onBossDefeated);
+
     // Clean up listeners on GameScene's emitter when HudScene shuts down
     this.events.once('shutdown', () => {
       gs.events.off('scoreChanged', this.onScoreChanged);
@@ -188,6 +224,10 @@ export class HudScene extends Phaser.Scene {
       gs.events.off('powerupChanged', this.onPowerupChanged);
       gs.events.off('timerChanged', this.onTimerChanged);
       gs.events.off('zoneChanged', this.onZoneChanged);
+      gs.events.off('bossStart', this.onBossStart);
+      gs.events.off('bossHpChanged', this.onBossHpChanged);
+      gs.events.off('bossPhaseChanged', this.onBossPhaseChanged);
+      gs.events.off('bossDefeated', this.onBossDefeated);
     });
 
     // Set initial lives display
@@ -238,6 +278,35 @@ export class HudScene extends Phaser.Scene {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${String(secs).padStart(2, '0')}`;
+  }
+
+  drawBossBar() {
+    if (!this.bossInfo) return;
+    const g = this.bossBar;
+    g.clear();
+    const w = 300;
+    const h = 12;
+    const x = (GAME_WIDTH - w) / 2;
+    const y = 104;
+    const phases = this.bossInfo.phases || 3;
+    const segW = w / phases;
+    const ratio = Math.max(0, Math.min(1, this.bossInfo.hp / this.bossInfo.maxHp));
+    const colors = [0xff4444, 0xffaa44, 0xffff44];
+
+    g.fillStyle(0x000000, 0.6);
+    g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 3);
+
+    for (let i = 0; i < phases; i++) {
+      const fill = Math.max(0, Math.min(1, (ratio - i / phases) * phases));
+      g.fillStyle(0x333333, 0.9);
+      g.fillRect(x + i * segW + 1, y, segW - 2, h);
+      if (fill > 0) {
+        g.fillStyle(colors[i] || colors[colors.length - 1], 0.95);
+        g.fillRect(x + i * segW + 1, y, (segW - 2) * fill, h);
+      }
+    }
+
+    this.bossText.setText(`${this.bossInfo.name}  PHASE ${this.bossInfo.phase}/${phases}`);
   }
 
   showMessage(text) {

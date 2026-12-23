@@ -14,6 +14,7 @@ import {
   SCORE_STAGE_CLEAR,
   SCORE_STAR_BONUS,
   CIVILIAN_PENALTY,
+  BOSSES,
   RATING,
   STAGES,
   TUBE_WALL_THICKNESS,
@@ -35,6 +36,7 @@ import { SpawnDirector } from '../utils/SpawnDirector.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
 import { evaluateStage } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
+import { Boss } from '../entities/Boss.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -54,6 +56,12 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = false;
     this.stageComplete = false;
     this.effectiveScrollSpeed = 0; // updated each frame
+
+    // Boss phase (Phase 5)
+    this.boss = null;
+    this.bossCfg = null;
+    this.bossPhase = false;
+    this.bossDefeated = false;
 
     // Keep the shared run state in sync with the scene payload that won.
     patchRunState(this, {
@@ -163,6 +171,9 @@ export class GameScene extends Phaser.Scene {
       runChildUpdate: false,
     });
 
+    // Boss weak points group
+    this.bossWeakPoints = this.physics.add.group();
+
     // Particle emitter for explosions
     this.explosionEmitter = this.add.particles(0, 0, 'particle', {
       speed: { min: 50, max: 200 },
@@ -201,6 +212,14 @@ export class GameScene extends Phaser.Scene {
       this.player,
       this.collectibles,
       this.onPlayerCollect,
+      null,
+      this
+    );
+
+    this.physics.add.overlap(
+      this.playerBullets,
+      this.bossWeakPoints,
+      this.onBulletHitWeakPoint,
       null,
       this
     );
@@ -350,8 +369,13 @@ export class GameScene extends Phaser.Scene {
       if (cloud.active) cloud.update(entityScroll);
     });
 
-    // Spawn enemies
-    this.spawnDirector.update(delta, this.stageComplete);
+    // Boss update
+    if (this.boss && this.boss.active) {
+      this.boss.update(time, delta, this.player.x, this.player.y, this.enemyBullets, this);
+    }
+
+    // Spawn enemies (paused during the boss phase)
+    this.spawnDirector.update(delta, this.stageComplete || this.bossPhase);
 
     // Spawn energy pickups (character specials apply generically via config)
     const energyInterval = this.energySpawnInterval * this.special('energyIntervalMult', 1);
@@ -368,13 +392,17 @@ export class GameScene extends Phaser.Scene {
       this.debrisTimer = 0;
     }
 
-    // Check stage completion
-    if (this.stageTimer >= stage.length && !this.stageComplete) {
-      this.stageComplete = true;
-      if (this.currentStage === STAGES.length - 1) {
-        this.spawnEgg();
+    // Check stage completion (boss stages start a boss phase first)
+    if (this.stageTimer >= stage.length && !this.stageComplete && !this.bossPhase && !this.bossDefeated) {
+      if (stage.boss) {
+        this.startBossPhase(stage.boss);
       } else {
-        this.completeStage();
+        this.stageComplete = true;
+        if (this.currentStage === STAGES.length - 1) {
+          this.spawnEgg();
+        } else {
+          this.completeStage();
+        }
       }
     }
   }
@@ -512,6 +540,138 @@ export class GameScene extends Phaser.Scene {
         c.x += (this.player.x - c.x) * 0.08;
         c.y += (this.player.y - c.y) * 0.08;
       }
+    });
+  }
+
+  // --- Boss phase (Phase 5) ---
+  startBossPhase(bossKey) {
+    this.bossCfg = BOSSES[bossKey];
+    if (!this.bossCfg) { this.completeStage(); return; }
+
+    this.bossPhase = true;
+    this.boss = new Boss(this, GAME_WIDTH / 2, -80, bossKey);
+
+    this.events.emit('showMessage', `${this.bossCfg.name}!`);
+    if (this.audio) this.audio.playMusic(this.bossCfg.musicTrack || 'game');
+
+    this.tweens.add({
+      targets: this.boss,
+      y: this.boss.baseY,
+      duration: 1200,
+      ease: 'Sine.easeOut',
+      onComplete: () => this.boss.activate(),
+    });
+
+    this.physics.add.overlap(this.playerBullets, this.boss, this.onBulletHitBoss, null, this);
+    this.physics.add.overlap(this.player, this.boss, this.onPlayerHitBoss, null, this);
+  }
+
+  onBulletHitBoss(bullet, boss) {
+    if (!bullet.active || !boss.active || !boss.activated || boss.defeated) return;
+    if (bullet.pierceLeft > 0) bullet.pierceLeft--;
+    else bullet.kill();
+    this.damageBoss(1, boss.x, boss.y);
+  }
+
+  onBulletHitWeakPoint(bullet, point) {
+    if (!bullet.active || !point.active || !this.boss || this.boss.defeated) return;
+    if (bullet.pierceLeft > 0) bullet.pierceLeft--;
+    else bullet.kill();
+
+    point.hp--;
+    point.setTintFill(0xffffff);
+    this.time.delayedCall(80, () => { if (point.active) point.clearTint(); });
+    this.fx.burst(point.x, point.y, 0xffdd44, 4);
+    this.audio.playSfx('sfxHit', { volume: 0.25 });
+
+    if (point.hp <= 0) {
+      this.fx.burst(point.x, point.y, 0xffdd44, 12);
+      this.fx.shockwave(point.x, point.y, 0xffdd44, 40, 300);
+      this.addScore(this.boss.cfg.weakPointScore);
+      point.disableBody(true, true);
+      this.boss.vulnerableUntil = this.time.now + 3000;
+      this.events.emit('showMessage', 'WEAK POINT BROKEN!');
+      this.damageBoss(this.boss.cfg.weakPointDamage, point.x, point.y);
+    }
+  }
+
+  onPlayerHitBoss(player, boss) {
+    if (!player.active || !boss.active || !boss.activated || boss.defeated) return;
+    if (player.takeDamage()) this.playerHit();
+  }
+
+  damageBoss(amount, x = null, y = null) {
+    if (!this.boss || this.boss.defeated) return;
+    const bx = x ?? this.boss.x;
+    const by = y ?? this.boss.y;
+    const dead = this.boss.takeDamage(amount);
+    this.fx.burst(bx, by, 0xffdd88, 5);
+    this.audio.playSfx('sfxHit', { volume: 0.3 });
+    if (dead) this.onBossDefeated();
+  }
+
+  onBossDefeated() {
+    if (!this.boss || this.boss.defeated) return;
+    const boss = this.boss;
+    boss.defeat();
+    this.bossPhase = false;
+    this.bossDefeated = true;
+    this.events.emit('bossDefeated');
+    this.events.emit('showMessage', 'GUARDIAN DOWN!');
+    this.cameras.main.shake(600, 0.015);
+    this.fx.shockwave(boss.x, boss.y, 0xffffcc, 200, 700);
+    this.audio.playSfx('sfxExplosion', { volume: 0.6 });
+
+    // Multi-stage explosion
+    for (let i = 0; i < 5; i++) {
+      this.time.delayedCall(i * 180, () => {
+        const x = boss.x + Phaser.Math.Between(-50, 50);
+        const y = boss.y + Phaser.Math.Between(-50, 50);
+        this.explosionEmitter.emitParticleAt(x, y);
+        this.fx.burst(x, y, 0xffdd88, 10);
+        this.audio.playSfx('sfxExplosion', { volume: 0.35 });
+      });
+    }
+
+    this.time.delayedCall(1100, () => {
+      boss.setActive(false).setVisible(false);
+      boss.body.enable = false;
+      this.addScore(boss.cfg.score);
+      this.fx.floatingText(boss.x, boss.y, `+${boss.cfg.score}`, '#ffff88');
+      if (boss.cfg.mini) {
+        this.time.delayedCall(800, () => this.completeStage());
+      } else {
+        this.time.delayedCall(800, () => this.startFertilization());
+      }
+    });
+  }
+
+  /** Fertilization cinematic before the finale rating summary. */
+  startFertilization() {
+    this.events.emit('showMessage', 'THE EGG IS YOURS!');
+    const egg = this.add.image(GAME_WIDTH / 2, 220, 'egg').setScale(0.5).setDepth(6);
+    this.tweens.add({ targets: egg, scaleX: 2, scaleY: 2, duration: 800, ease: 'Back.easeOut' });
+    this.cameras.main.zoomTo(1.12, 800);
+
+    this.time.delayedCall(850, () => {
+      this.fx.burst(GAME_WIDTH / 2, 220, 0xffffcc, 30);
+      this.fx.starBurst(GAME_WIDTH / 2, 220, 20);
+      this.fx.shockwave(GAME_WIDTH / 2, 220, 0xffffcc, 120, 500);
+      this.cameras.main.flash(400, 255, 255, 220);
+      this.audio.playSfx('sfxPowerup', { volume: 0.6 });
+      this.events.emit('showMessage', 'FERTILIZED!');
+    });
+
+    this.time.delayedCall(1500, () => {
+      // Zygote pulse / heartbeat
+      this.tweens.add({ targets: egg, scaleX: 1.7, scaleY: 1.7, duration: 350, yoyo: true, repeat: 1 });
+      this.audio.playSfx('sfxStar', { volume: 0.5, rate: 0.8 });
+      this.cameras.main.zoomTo(1, 400);
+    });
+
+    this.time.delayedCall(2100, () => {
+      egg.destroy();
+      this.onReachEgg();
     });
   }
 

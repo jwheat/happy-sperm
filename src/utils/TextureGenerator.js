@@ -41,7 +41,7 @@ function drawBowtie(g, cx, cy, ribbonColor) {
   g.fillCircle(cx, cy, 1.5);
 }
 
-import { CHARACTERS, CHARACTER_IDS, STAGES } from '../config.js';
+import { CHARACTERS, CHARACTER_IDS, STAGES, BOSSES } from '../config.js';
 
 /**
  * Generate a 64x64 background tile for a stage theme. Base comes from `bgColor`,
@@ -203,6 +203,74 @@ const NEW_ENEMY_FRAMES = [
     },
   },
 ];
+
+/** Phase 5 boss textures: 4 pulse frames + static texture per boss, weak point icon. */
+function drawBoss(g, key, f) {
+  const cfg = BOSSES[key];
+  const size = cfg.size;
+  const c = size / 2;
+  const t = (f / 4) * Math.PI * 2;
+  const isGuardian = key === 'ovumGuardian';
+  const main = isGuardian ? 0xffffcc : 0x44ddaa;
+  const inner = isGuardian ? 0xffdd88 : 0x2288aa;
+  const accent = isGuardian ? 0xff6688 : 0xaaffee;
+
+  // Rotating membrane cilia
+  g.lineStyle(3, accent, 0.8);
+  for (let i = 0; i < 16; i++) {
+    const a = t + i * Math.PI * 2 / 16;
+    g.lineBetween(c + Math.cos(a) * (cfg.radius - 2), c + Math.sin(a) * (cfg.radius - 2),
+      c + Math.cos(a) * (cfg.radius + 9), c + Math.sin(a) * (cfg.radius + 9));
+  }
+
+  // Layered membrane
+  g.fillStyle(main, 0.55); g.fillCircle(c, c, cfg.radius);
+  g.fillStyle(main, 0.85); g.fillCircle(c, c, cfg.radius - 10);
+  g.lineStyle(3, accent, 0.7); g.strokeCircle(c, c, cfg.radius - 10);
+  g.fillStyle(inner, 0.8); g.fillCircle(c, c, cfg.radius - 24);
+
+  // Nucleus / core eye
+  const pulse = 6 + Math.sin(t) * 2;
+  g.fillStyle(isGuardian ? 0xff4444 : 0xffdd44, 0.9);
+  g.fillCircle(c, c, pulse);
+  g.fillStyle(0xffffff, 0.8);
+  g.fillCircle(c - pulse * 0.3, c - pulse * 0.3, 2);
+
+  // Phase markings
+  g.lineStyle(2, accent, 0.5);
+  for (let i = 0; i < cfg.phases; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / cfg.phases;
+    g.strokeCircle(c + Math.cos(a) * (cfg.radius - 18), c + Math.sin(a) * (cfg.radius - 18), 4);
+  }
+}
+
+function generateBossTextures(g, scene) {
+  Object.keys(BOSSES).forEach((key) => {
+    const cfg = BOSSES[key];
+    for (let f = 0; f < 4; f++) {
+      g.clear();
+      drawBoss(g, key, f);
+      g.generateTexture(`boss_${key}_${f}`, cfg.size, cfg.size);
+    }
+    g.clear();
+    drawBoss(g, key, 0);
+    g.generateTexture(`boss_${key}`, cfg.size, cfg.size);
+
+    scene.anims.create({
+      key: `boss_${key}Pulse`,
+      frames: Array.from({ length: 4 }, (_, i) => ({ key: `boss_${key}_${i}` })),
+      frameRate: 4,
+      repeat: -1,
+    });
+  });
+
+  // Weak point target
+  g.clear();
+  g.fillStyle(0xffdd44, 0.9); g.fillCircle(12, 12, 9);
+  g.lineStyle(2, 0xffffff, 0.9); g.strokeCircle(12, 12, 9);
+  g.fillStyle(0xff4444, 0.9); g.fillCircle(12, 12, 4);
+  g.generateTexture('bossWeakPoint', 24, 24);
+}
 
 function generateNewEnemyFrames(g, scene) {
   NEW_ENEMY_FRAMES.forEach((def) => {
@@ -706,6 +774,9 @@ export function generateTextures(scene) {
 
   // Phase 3 enemy frames + animations
   generateNewEnemyFrames(g, scene);
+
+  // Phase 5 boss textures + animations
+  generateBossTextures(g, scene);
 
   g.destroy();
 
