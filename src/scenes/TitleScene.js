@@ -176,10 +176,10 @@ export class TitleScene extends Phaser.Scene {
 
     this.charName = this.add.text(0, -cardH / 2 + 24, '', {
       fontSize: '40px',
-      fontFamily: 'Bungee',
+      fontFamily: 'Oswald',
       color: '#ffff88',
-      stroke: '#000000',
-      strokeThickness: 4,
+      // stroke: '#000000',
+      // strokeThickness: 4,
       // shadow: {
       //   offsetX: -10,
       //   offsetY: -10,
@@ -187,11 +187,16 @@ export class TitleScene extends Phaser.Scene {
       //   blur: 0,
       //   fill: true,
       // },
-    }).setOrigin(0.5);    
-    this.card.add(this.charName);
+    }).setOrigin(0.5);
+    this.card.add(this.charName.setDepth(2));
+
+    // Character icon (to the left of the name)
+    this.charIcon = this.add.sprite(0, -cardH / 2 + 30, 'characterIcons', 0)
+      .setScale(0.2).setOrigin(1, 0.5);
+    this.card.add(this.charIcon);
 
     // Character sprite (from spritesheet)
-    this.charSprite = this.add.sprite(0, -cardH / 2 + 130, 'characterSheet', 0).setScale(0.55);
+    this.charSprite = this.add.sprite(0, -cardH / 2 + 130, 'characterSheet', 0).setScale(.75);
     this.card.add(this.charSprite);
 
     // Float the sprite (local y within container)
@@ -294,7 +299,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Update name styling
     this.charName.setColor(ribbonCSS);
-    this.charName.setShadow(0, 0, ribbonCSS, 8, false, true);
+    // this.charName.setShadow(0, 0, ribbonCSS, 8, false, true);
   }
 
   prevChar() {
@@ -318,8 +323,14 @@ export class TitleScene extends Phaser.Scene {
     // Update sprite from spritesheet
     this.charSprite.setTexture('characterSheet', ch.sheetFrame);
 
-    // Update text
+    // Update icon
+    this.charIcon.setTexture('characterIcons', ch.iconFrame);
+    // Position icon to the left of the name text
     this.charName.setText(ch.name);
+    const nameHalfW = this.charName.width / 2;
+    this.charIcon.x = -nameHalfW - 4;
+
+    // Update text
     this.charSpecial.setText(ch.special);
     this.charDesc.setText(ch.description);
     this.charQuote.setText(ch.quote || '');

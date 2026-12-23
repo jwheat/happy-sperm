@@ -118,7 +118,7 @@ export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
 // Characters
 export const CHARACTERS = {
   happy: {
-    name: 'Happy',
+    name: 'HAPPY',
     description: 'Balanced — well rounded for any situation',
     quote: '"A solid choice. The classics endure."',
     special: 'All-Rounder',
@@ -133,10 +133,11 @@ export const CHARACTERS = {
               ribbon:  0x3399ff,
               tail:    0xddeeff },
     sheetFrame: 0,
+    iconFrame: 0,
     specialConfig: {},
   },
   zip: {
-    name: 'Zip',
+    name: 'ZIP',
     description: 'Built for speed — fragile but blindingly fast',
     quote: '"Hold on to something."',
     special: 'Hyper Swim',
@@ -151,10 +152,11 @@ export const CHARACTERS = {
               ribbon:  0xff44aa,
               tail:    0xff99dd },
     sheetFrame: 4,
+    iconFrame: 1,
     specialConfig: { duration: 1000, cooldown: 8000, speedMult: 3.0 },
   },
   tank: {
-    name: 'Tank',
+    name: 'TANK',
     description: 'Slow and tough — smashes through anything',
     quote: '"Property damage is expected."',
     special: 'Wall Breaker',
@@ -169,10 +171,11 @@ export const CHARACTERS = {
               ribbon:  0xcc9900,
               tail:    0xe6d2aa },
     sheetFrame: 8,
+    iconFrame: 2,
     specialConfig: { ramDuration: 2000, ramCooldown: 10000 },
   },
   brainiac: {
-    name: 'Brainiac',
+    name: 'BRAINIAC',
     description: 'Smart swimmer — maximizes every pickup',
     quote: '"Prepare for a lecture and a victory."',
     special: 'Analyze',
@@ -187,10 +190,11 @@ export const CHARACTERS = {
               ribbon:  0xff9933,
               tail:    0xffcc88 },
     sheetFrame: 12,
+    iconFrame: 3,
     specialConfig: { durationMult: 1.5, scoreMult: 1.25 },
   },
   lucky: {
-    name: 'Lucky',
+    name: 'LUCKY',
     description: 'Fortune favors the bold — more drops and buffs',
     quote: '"This should be interesting."',
     special: 'Lucky Break',
@@ -205,6 +209,7 @@ export const CHARACTERS = {
               ribbon:  0x44cc44,
               tail:    0xccffdd },
     sheetFrame: 16,
+    iconFrame: 4,
     specialConfig: { dropMult: 2.0, energyIntervalMult: 0.6 },
   },
 };
