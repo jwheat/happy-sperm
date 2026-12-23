@@ -1,5 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES } from '../config.js';
 import { patchRunState } from '../utils/RunState.js';
+import { evaluateStage, nextStarText } from '../utils/Rating.js';
+import { Fx } from '../utils/Fx.js';
 
 export class StageClearScene extends Phaser.Scene {
   constructor() {
@@ -14,48 +16,52 @@ export class StageClearScene extends Phaser.Scene {
     this.stageTime = data.stageTime || 0;
     this.stats = data.stats || {};
     this.characterId = data.character || 'happy';
+    this.rating = data.rating || null;
+    this.finale = !!data.finale;
+    this.save = this.registry.get('save');
+    this.audio = this.registry.get('audio');
+    this.fx = new Fx(this);
     this.advanced = false;
   }
 
   create() {
-    const clearedStage = STAGES[this.nextStage - 1];
+    const clearedStage = STAGES[this.nextStage - 1] || STAGES[0];
     const nextStage = STAGES[this.nextStage];
 
     // Plain background
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1a0a2e);
 
     // Title
-    this.add.text(GAME_WIDTH / 2, 60, `${clearedStage.name}`, {
-      fontSize: '28px',
+    this.add.text(GAME_WIDTH / 2, 52, this.finale ? 'FERTILIZED!' : clearedStage.name, {
+      fontSize: this.finale ? '34px' : '28px',
       fontFamily: 'Bungee',
-      color: '#44ff44',
+      color: this.finale ? '#ffff44' : '#44ff44',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 95, 'CLEARED!', {
+    this.add.text(GAME_WIDTH / 2, 90, this.finale ? 'THE EGG IS YOURS!' : 'CLEARED!', {
       fontSize: '18px',
       fontFamily: 'Bungee',
       color: '#88ff88',
     }).setOrigin(0.5);
 
     // Star rating
-    const stars = this.calculateStars();
-    this.displayStars(stars, GAME_WIDTH / 2, 150);
+    const rating = this.getRating(clearedStage);
+    this.displayStars(rating, GAME_WIDTH / 2, 148);
+
+    // Star power + actionable next-star hint
+    this.add.text(GAME_WIDTH / 2, 185, `STAR POWER  ${rating.points}/${rating.star3}`, {
+      fontSize: '13px', fontFamily: 'Audiowide', color: '#ffdd44',
+    }).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 205, nextStarText(rating), {
+      fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
+    }).setOrigin(0.5);
 
     // Stats panel
-    const panelTop = 200;
-    const panelBg = this.add.rectangle(GAME_WIDTH / 2, panelTop + 100, 340, 220, 0x000000, 0.4)
-      .setOrigin(0.5);
+    const panelTop = 222;
+    this.add.rectangle(GAME_WIDTH / 2, panelTop + 90, 340, 190, 0x000000, 0.4).setOrigin(0.5);
 
-    const labelStyle = {
-      fontSize: '14px',
-      fontFamily: 'monospace',
-      color: '#aaaaaa',
-    };
-    const valueStyle = {
-      fontSize: '14px',
-      fontFamily: 'Audiowide',
-      color: '#ffffff',
-    };
+    const labelStyle = { fontSize: '13px', fontFamily: 'monospace', color: '#aaaaaa' };
+    const valueStyle = { fontSize: '13px', fontFamily: 'Audiowide', color: '#ffffff' };
 
     const statRows = [
       ['Enemies Killed', `${this.stats.enemiesKilled || 0}`],
@@ -66,46 +72,49 @@ export class StageClearScene extends Phaser.Scene {
     ];
 
     statRows.forEach(([label, value], i) => {
-      const y = panelTop + 20 + i * 36;
+      const y = panelTop + 12 + i * 34;
       this.add.text(GAME_WIDTH / 2 - 155, y, label, labelStyle);
       this.add.text(GAME_WIDTH / 2 + 155, y, value, valueStyle).setOrigin(1, 0);
     });
 
     // Total score and lives
-    const bottomY = panelTop + 230;
+    const bottomY = panelTop + 200;
     this.add.text(GAME_WIDTH / 2, bottomY, `Total: ${String(this.score).padStart(6, '0')}`, {
-      fontSize: '18px',
-      fontFamily: 'Audiowide',
-      color: '#ffff88',
+      fontSize: '18px', fontFamily: 'Audiowide', color: '#ffff88',
     }).setOrigin(0.5);
 
-    // Lives as sperm icons
-    const livesY = bottomY + 35;
+    const livesY = bottomY + 30;
     this.add.text(GAME_WIDTH / 2 - 60, livesY, 'Lives:', {
-      fontSize: '14px',
-      fontFamily: 'monospace',
-      color: '#aaaaaa',
+      fontSize: '13px', fontFamily: 'monospace', color: '#aaaaaa',
     }).setOrigin(0, 0.5);
     for (let i = 0; i < this.lives; i++) {
       this.add.image(GAME_WIDTH / 2 - 10 + i * 22, livesY, `player_${this.characterId}`)
         .setScale(0.35).setOrigin(0, 0.5);
     }
 
-    // Next stage
-    if (nextStage) {
-      this.add.text(GAME_WIDTH / 2, bottomY + 75, `Next: ${nextStage.name}`, {
-        fontSize: '16px',
-        fontFamily: 'Bungee',
-        color: '#ffff88',
+    // Total stars earned across all stages
+    const totalStars = this.save ? this.save.getTotalStars() : 0;
+    this.add.text(GAME_WIDTH / 2, bottomY + 62,
+      `TOTAL STARS  ★ ${totalStars}/${STAGES.length * 3}`, {
+        fontSize: '12px', fontFamily: 'Audiowide', color: '#ffdd44',
+      }).setOrigin(0.5);
+
+    // Next stage / finale note
+    const nextLabel = this.finale ? 'Run complete!' : (nextStage ? `Next: ${nextStage.name}` : '');
+    if (nextLabel) {
+      this.add.text(GAME_WIDTH / 2, bottomY + 86, nextLabel, {
+        fontSize: '14px', fontFamily: 'Bungee', color: '#ffff88',
       }).setOrigin(0.5);
     }
 
+    // Rating objectives breakdown
+    this.displayCriteria(rating, 548);
+
     // Continue prompt
-    const promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 60, 'Tap or Press ENTER to continue', {
-      fontSize: '16px',
-      fontFamily: 'monospace',
-      color: '#ffff88',
-    }).setOrigin(0.5);
+    const promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 42,
+      this.finale ? 'Tap or Press ENTER for results' : 'Tap or Press ENTER to continue', {
+        fontSize: '15px', fontFamily: 'monospace', color: '#ffff88',
+      }).setOrigin(0.5);
 
     this.tweens.add({
       targets: promptText,
@@ -114,6 +123,9 @@ export class StageClearScene extends Phaser.Scene {
       yoyo: true,
       repeat: -1,
     });
+
+    // Star-power fanfare (escalating chime SFX)
+    if (this.audio) this.audio.playSfx('sfxPowerup', { volume: 0.4 });
 
     this.input.keyboard.on('keydown-ENTER', this.advance, this);
     this.input.keyboard.on('keydown-SPACE', this.advance, this);
@@ -126,27 +138,22 @@ export class StageClearScene extends Phaser.Scene {
     });
   }
 
-  calculateStars() {
-    // Thresholds come from the stage config (single source of truth).
-    const criteria = (STAGES[this.nextStage - 1] || {}).starCriteria || {};
-    const kills2 = criteria.kills2 ?? 25;
-    const kills3 = criteria.kills3 ?? 50;
-    const kills = this.stats.enemiesKilled || 0;
-    if (kills >= kills3) return 3;
-    if (kills >= kills2) return 2;
-    return 1;
+  /** Prefer the rating computed at clear time; fall back to a fresh evaluation. */
+  getRating(clearedStage) {
+    if (this.rating) return this.rating;
+    return evaluateStage(this.stats, clearedStage, this.stageTime);
   }
 
-  displayStars(count, cx, y) {
+  displayStars(rating, cx, y) {
     const spacing = 50;
     const startX = cx - spacing;
 
     for (let i = 0; i < 3; i++) {
-      const earned = i < count;
+      const earned = i < rating.stars;
       const star = this.add.image(startX + i * spacing, y, earned ? 'starFull' : 'starEmpty');
 
       if (earned) {
-        // Animate stars popping in with delay
+        // Animate stars popping in with delay, chime + particle burst on landing
         star.setScale(0);
         this.tweens.add({
           targets: star,
@@ -162,10 +169,32 @@ export class StageClearScene extends Phaser.Scene {
               scaleY: 1,
               duration: 150,
             });
+            if (this.audio) {
+              this.audio.playSfx('sfxStar', { volume: 0.35 + i * 0.1, rate: 1 + i * 0.18 });
+            }
+            this.fx.starBurst(star.x, star.y, 10 + i * 4);
           },
         });
       }
     }
+  }
+
+  displayCriteria(rating, top) {
+    this.add.text(GAME_WIDTH / 2, top - 18, 'STAR OBJECTIVES', {
+      fontSize: '12px', fontFamily: 'Bungee', color: '#44ffff',
+    }).setOrigin(0.5);
+
+    rating.criteria.forEach((row, i) => {
+      const y = top + i * 17;
+      const full = row.points >= row.max;
+      const color = full ? '#88ff88' : '#999999';
+      this.add.text(72, y, `${row.label} (${row.detail})`, {
+        fontSize: '11px', fontFamily: 'monospace', color,
+      }).setOrigin(0, 0.5);
+      this.add.text(GAME_WIDTH - 72, y, `+${row.points}/${row.max}`, {
+        fontSize: '11px', fontFamily: 'Audiowide', color,
+      }).setOrigin(1, 0.5);
+    });
   }
 
   formatTime(seconds) {
@@ -186,6 +215,19 @@ export class StageClearScene extends Phaser.Scene {
       totalTime: this.totalTime,
       character: this.characterId,
     };
+
+    if (this.finale) {
+      // Final stage summary leads to the victory screen.
+      this.scene.start('GameOverScene', {
+        win: true,
+        score: this.score,
+        stage: STAGES.length - 1,
+        totalTime: this.totalTime,
+        character: this.characterId,
+        stars: this.save ? this.save.getTotalStars() : 0,
+      });
+      return;
+    }
 
     patchRunState(this, {
       stage: this.nextStage,

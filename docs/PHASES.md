@@ -29,6 +29,7 @@ src/
   entities/ Player, Enemy, Bullet, Collectible, DebrisCloud
   utils/    TextureGenerator, SoundGenerator, MusicPlayer,
             SaveManager, AudioManager, RunState, Fx, StageTheme, SpawnDirector  (Phase 0)
+            Rating                                                            (Phase 1)
   ui/       TouchControls
   images/   (3 PNG sprite sheets)
 docs/       PHASES.md, PROGRESS.md, reports/       (handoff docs)
@@ -45,14 +46,18 @@ branch from production builds.
 - `STAGES` has 4 entries: The Uterus, The Narrows, Fallopian Tube, The Egg. `bgColor` is **unused**.
 - Difficulty is linear index arithmetic (`SCROLL_SPEED_INCREMENT`, `SPAWN_INTERVAL_DECREASE`,
   `DEBRIS_SPAWN_DECREASE`) and `GameScene.spawnEnemy()` hardcodes enemy availability by stage index.
-- **Star ratings already exist** but minimally: `StageClearScene.js` uses `KILLS_2_STAR=25`,
-  `KILLS_3_STAR=50`. Not persisted, not used for anything, not shown elsewhere, and the final stage
-  is never rated (it goes straight to `GameOverScene`).
+- **Star ratings at baseline were minimal**: `StageClearScene.js` used `KILLS_2_STAR=25`,
+  `KILLS_3_STAR=50`, not persisted, not used for anything, not shown elsewhere, and the final stage
+  was never rated. **Phase 1 replaced this** with `Rating.evaluateStage()` (six weighted criteria),
+  persisted records, rewards, high scores, HUD progress and a rated finale summary.
 - **No boss exists.** Final stage calls `spawnEgg()`; touching the egg → "FERTILIZED!" → win.
   "Beat the boss and fertilize the egg" is only half implemented.
 - 4 enemies (`whiteBloodCell`, `antibody`, `rivalSperm`, `mucusBlob`) with `zigzag`/`chase`/`shoots`
   flags; 5 powerups (energy + 4 timed buffs) with flat 25% drop chance.
-- **No persistence**: no localStorage anywhere, no high scores, no settings, no unlocks, no level select.
+  Phase 1 added `sfxStar` to the 9 baseline SFX.
+- **No persistence at baseline**: no localStorage anywhere, no high scores, no settings, no
+  unlocks, no level select. Phase 0/1 added `SaveManager` (settings, per-stage records, unlocks,
+  high scores, stats, multi-tab `storage` sync).
 - Spy Hunter DNA present: vertical auto-scroll, `SCROLL_POSITION_BONUS` (move up = go faster),
   tube walls, debris cloud hazard zones, bonus rounds between stages. Missing: weapons van, civilian
   penalty, branching paths, mission structure.

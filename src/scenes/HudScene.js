@@ -1,4 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
+import { evaluateStage, starString, nextStarText } from '../utils/Rating.js';
 
 const POWERUP_BAR_COLORS = {
   speedBoost: 0x44ff44,
@@ -37,6 +38,9 @@ export class HudScene extends Phaser.Scene {
   }
 
   create() {
+    this.save = this.registry.get('save');
+    this.ratingTimer = 0;
+
     // Semi-transparent background panel behind top HUD
     this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 36, 0x000000, 0.45)
       .setOrigin(0, 0);
@@ -96,6 +100,18 @@ export class HudScene extends Phaser.Scene {
 
       this.powerupBars[key] = { label, bg, fill, active: false };
     });
+
+    // Live star-rating progress
+    this.starText = this.add.text(GAME_WIDTH - 10, 44, '', {
+      fontSize: '11px',
+      fontFamily: 'Audiowide',
+      color: '#ffdd44',
+    }).setOrigin(1, 0);
+    this.starHintText = this.add.text(GAME_WIDTH - 10, 60, '', {
+      fontSize: '9px',
+      fontFamily: 'monospace',
+      color: '#aaaaaa',
+    }).setOrigin(1, 0);
 
     // Zone warning indicator
     this.zoneText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 50, '', {
@@ -197,8 +213,46 @@ export class HudScene extends Phaser.Scene {
       this.onLivesChanged(gs.lives);
     }
 
-    // Stage entrance animation
+    // Stage entrance animation + intro card (best stars / time / par)
     this.showMessage(stage.name);
+    this.showStageIntro(stage);
+  }
+
+  /** Brief card showing the stage's saved best rating and par time. */
+  showStageIntro(stage) {
+    const rec = this.save ? this.save.getStageRecord(this.currentStage)
+      : { stars: 0, bestTime: null };
+    const par = stage.parTime || 90;
+
+    const card = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT * 0.2);
+    const bg = this.add.rectangle(0, 18, 360, 92, 0x000000, 0.65)
+      .setStrokeStyle(1, 0xffff88, 0.5);
+    const title = this.add.text(0, -14, `STAGE ${this.currentStage + 1} — ${stage.name}`, {
+      fontSize: '16px', fontFamily: 'Bungee', color: '#ffff88',
+    }).setOrigin(0.5);
+    const best = this.add.text(0, 12,
+      `BEST  ${starString(rec.stars)}   ${rec.bestTime ? this.formatTime(rec.bestTime) : '--:--'}`, {
+        fontSize: '13px', fontFamily: 'Audiowide', color: '#88ffaa',
+      }).setOrigin(0.5);
+    const parText = this.add.text(0, 38, `PAR  ${this.formatTime(par)}`, {
+      fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
+    }).setOrigin(0.5);
+
+    card.add([bg, title, best, parText]).setAlpha(0);
+    this.tweens.add({
+      targets: card,
+      alpha: 1,
+      duration: 300,
+      hold: 1800,
+      yoyo: true,
+      onComplete: () => card.destroy(),
+    });
+  }
+
+  formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${String(secs).padStart(2, '0')}`;
   }
 
   showMessage(text) {
@@ -216,11 +270,20 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  update() {
+  update(time, delta) {
     const gs = this.gameScene;
     if (!gs.player) return;
 
     const player = gs.player;
+
+    // Live rating progress (throttled — evaluation is cheap but not needed every frame)
+    this.ratingTimer += delta;
+    if (this.ratingTimer >= 300 && gs.stageStats && gs.stageConfig) {
+      this.ratingTimer = 0;
+      const rating = evaluateStage(gs.stageStats, gs.stageConfig, gs.realStageTime);
+      this.starText.setText(`★ POWER  ${rating.points}/${rating.star3}`);
+      this.starHintText.setText(nextStarText(rating));
+    }
 
     // Update powerup timer bars
     for (const key of Object.keys(this.powerupBars)) {

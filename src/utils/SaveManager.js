@@ -29,6 +29,21 @@ export class SaveManager {
   constructor() {
     this.available = true;
     this.data = this.load();
+
+    // Keep tabs in sync: another tab's write becomes our in-memory state so we
+    // never overwrite fresher stars/settings/high scores with a stale cache.
+    try {
+      window.addEventListener('storage', (event) => {
+        if (event.key !== STORAGE_KEY) return;
+        if (!event.newValue) {
+          this.data = defaultSave();
+          return;
+        }
+        try {
+          this.data = this.migrate(JSON.parse(event.newValue));
+        } catch (e) { /* malformed payload from another tab — ignore */ }
+      });
+    } catch (e) { /* storage events unavailable — single-tab behavior is unaffected */ }
   }
 
   load() {

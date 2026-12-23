@@ -1,4 +1,4 @@
-import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS } from '../config.js';
+import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS, STAGES } from '../config.js';
 import { startRun } from '../utils/RunState.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -29,6 +29,17 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: 'Bungee',
       color: '#ff88aa',
     }).setOrigin(0.5);
+
+    // Career stars + best score
+    const save = this.registry.get('save');
+    const totalStars = save ? save.getTotalStars() : 0;
+    const best = save ? save.getHighScores()[0] : null;
+    this.add.text(GAME_WIDTH / 2, 120,
+      `★ ${totalStars}/${STAGES.length * 3}     BEST ${best ? String(best.score).padStart(7, '0') : '-------'}`, {
+        fontSize: '11px',
+        fontFamily: 'Audiowide',
+        color: '#ffdd88',
+      }).setOrigin(0.5);
 
     // --- Build the character card ---
     this.buildCard();

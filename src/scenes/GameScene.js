@@ -12,6 +12,8 @@ import {
   ENERGY_SPAWN_INTERVAL,
   SCORE_ENERGY,
   SCORE_STAGE_CLEAR,
+  SCORE_STAR_BONUS,
+  RATING,
   STAGES,
   TUBE_WALL_THICKNESS,
   TUBE_MIN_WIDTH,
@@ -30,6 +32,7 @@ import { TouchControls } from '../ui/TouchControls.js';
 import { StageTheme } from '../utils/StageTheme.js';
 import { SpawnDirector } from '../utils/SpawnDirector.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
+import { evaluateStage } from '../utils/Rating.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -59,10 +62,14 @@ export class GameScene extends Phaser.Scene {
       character: this.characterId,
     });
 
-    // Stage stats
+    // Stage stats (consumed by the rating system at stage clear)
     this.stageStats = {
       enemiesKilled: 0,
       powerupsCollected: 0,
+      energyCollected: 0,
+      hitsTaken: 0,
+      shotsFired: 0,
+      shotsHit: 0,
       distanceTraveled: 0,
       stageStartScore: this.score,
     };
@@ -544,6 +551,7 @@ export class GameScene extends Phaser.Scene {
     if (!bullet.active || !enemy.active) return;
 
     bullet.kill();
+    this.stageStats.shotsHit++;
 
     const dead = enemy.takeDamage(1);
     if (dead) {
@@ -602,6 +610,7 @@ export class GameScene extends Phaser.Scene {
     switch (type) {
       case 'energy':
         this.addScore(SCORE_ENERGY);
+        this.stageStats.energyCollected++;
         this.audio.playSfx('sfxPickup', { volume: 0.4 });
         break;
       case 'speedBoost':
@@ -639,21 +648,39 @@ export class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
 
-    this.addScore(SCORE_STAGE_CLEAR * 5); // Big bonus for winning
+    const { stats, rating } = this.finalizeStage();
+
+    this.addScore(SCORE_STAGE_CLEAR * 5 + rating.stars * SCORE_STAR_BONUS); // Big bonus for winning
+    stats.stageScore = this.score - this.stageStats.stageStartScore;
+    this.recordRating(this.currentStage, rating, stats);
+
+    if (this.save) {
+      this.save.addStats({ wins: 1, gamesPlayed: 1 });
+      this.save.addHighScore({
+        score: this.score,
+        character: this.characterId,
+        stars: this.save.getTotalStars(),
+      });
+    }
     patchRunState(this, { score: this.score, totalTime: this.totalTime });
     this.events.emit('showMessage', 'FERTILIZED!');
 
     // Victory flash
     this.cameras.main.flash(1000, 255, 255, 255);
 
+    // Final stage gets a rating summary before the victory screen.
     this.time.delayedCall(2000, () => {
       this.scene.stop('HudScene');
-      this.scene.start('GameOverScene', {
-        win: true,
+      this.scene.start('StageClearScene', {
+        stage: STAGES.length,
         score: this.score,
-        stage: this.currentStage,
+        lives: this.lives,
         totalTime: this.totalTime,
+        stageTime: this.realStageTime,
         character: this.characterId,
+        stats,
+        rating,
+        finale: true,
       });
     });
   }
@@ -663,12 +690,21 @@ export class GameScene extends Phaser.Scene {
     this.audio.playSfx('sfxHit', { volume: 0.5 });
     this.player.die();
     this.lives--;
+    this.stageStats.hitsTaken++;
     patchRunState(this, { lives: this.lives });
     this.events.emit('livesChanged', this.lives);
     this.cameras.main.shake(200, 0.01);
 
     if (this.lives <= 0) {
       this.gameOver = true;
+      if (this.save) {
+        this.save.addStats({ gamesPlayed: 1 });
+        this.save.addHighScore({
+          score: this.score,
+          character: this.characterId,
+          stars: this.save.getTotalStars(),
+        });
+      }
       this.time.delayedCall(1500, () => {
         this.scene.stop('HudScene');
         this.scene.start('GameOverScene', {
@@ -689,13 +725,55 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Finalize stats, evaluate the star rating and persist the result. */
+  finalizeStage() {
+    const stage = STAGES[this.currentStage] || STAGES[0];
+    const stats = {
+      ...this.stageStats,
+      stageScore: this.score - this.stageStats.stageStartScore,
+      stageTime: this.realStageTime,
+    };
+    const rating = evaluateStage(stats, stage, this.realStageTime);
+    return { stage, stats, rating };
+  }
+
+  /** Record stars in the save + shared run state (best result is kept). */
+  recordRating(stageIndex, rating, stats) {
+    if (this.save) {
+      this.save.recordStage(stageIndex, {
+        stars: rating.stars,
+        time: stats.stageTime,
+        score: stats.stageScore,
+      });
+      this.save.addStats({ totalKills: stats.enemiesKilled, totalTime: stats.stageTime });
+    }
+    const run = getRunState(this);
+    patchRunState(this, {
+      stars: {
+        ...run.stars,
+        [stageIndex]: Math.max(run.stars[stageIndex] || 0, rating.stars),
+      },
+    });
+  }
+
   completeStage() {
-    this.addScore(SCORE_STAGE_CLEAR);
-    this.events.emit('showMessage', `${STAGES[this.currentStage].name} cleared!`);
+    const { stage, stats, rating } = this.finalizeStage();
+
+    this.addScore(SCORE_STAGE_CLEAR + rating.stars * SCORE_STAR_BONUS);
+    stats.stageScore = this.score - this.stageStats.stageStartScore;
+    this.events.emit('showMessage', `${stage.name} cleared!`);
     this.cameras.main.flash(500, 255, 255, 200);
+
+    // 3★ reward: an extra life (never gates progression)
+    if (rating.stars >= RATING.extraLifeAtStars && this.lives < RATING.maxLives) {
+      this.lives++;
+      this.events.emit('livesChanged', this.lives);
+      this.events.emit('showMessage', '3 STAR BONUS: EXTRA LIFE!');
+    }
 
     // Unlock the next stage for StageSelectScene and carry run state forward.
     if (this.save) this.save.unlockStage(this.currentStage + 1);
+    this.recordRating(this.currentStage, rating, stats);
     patchRunState(this, {
       stage: this.currentStage + 1,
       score: this.score,
@@ -711,10 +789,8 @@ export class GameScene extends Phaser.Scene {
       totalTime: this.totalTime,
       stageTime: this.realStageTime,
       character: this.characterId,
-      stats: {
-        ...this.stageStats,
-        stageScore: this.score - this.stageStats.stageStartScore,
-      },
+      stats,
+      rating,
     });
   }
 }

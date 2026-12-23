@@ -23,6 +23,9 @@ export class StageSelectScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 92, 'UP/DOWN select  •  ENTER to swim  •  ESC back', {
       fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
     }).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 112, `★ ${this.save.getTotalStars()}/${STAGES.length * 3} earned`, {
+      fontSize: '12px', fontFamily: 'Audiowide', color: '#ffdd44',
+    }).setOrigin(0.5);
 
     STAGES.forEach((stage, i) => this.buildRow(stage, i));
 

@@ -7,15 +7,19 @@
 
 ## Overall status
 
-**PHASE 0 COMPLETE — foundation implemented and verified.**
+**PHASES 0–1 COMPLETE — foundation and star ratings implemented and verified.**
 
 - Docs relocated from `/Users/jonathanwheat/.opencode/plan` into this repo's `docs/` so every model
   working in the repo can see them (relative links between docs are unchanged).
 - Phase 0 delivered: `SaveManager`, `AudioManager`, `RunState`, `Fx`, `StageTheme`, `SpawnDirector`,
   `OptionsScene`, `StageSelectScene`, data-driven stage schema, run-state wiring, and full
   audio/persistence call-site migration. Details: `reports/phase-0-architecture-status.md`.
-- Current phase: **Phase 1 — Star ratings & meta progression**
-- Next action: execute Phase 1 from `PHASES.md` §5 and `reports/phase-1-star-ratings-status.md`.
+- Phase 1 delivered: `Rating.js` points-based multi-criteria stars, persisted best stars/times,
+  animated star reveal with chimes/particles, live HUD star progress, stage intro card, final-stage
+  rating summary, top-5 high-score table, career stars on title/stage select, 3★ extra-life reward,
+  and `SaveManager` multi-tab sync. Details: `reports/phase-1-star-ratings-status.md`.
+- Current phase: **Phase 2 — More levels & visual theming**
+- Next action: execute Phase 2 from `PHASES.md` §6 and `reports/phase-2-levels-theming-status.md`.
 - Blocker: none.
 
 ## Phase table
@@ -23,8 +27,8 @@
 | Phase | Name | Status | Depends on | Report |
 |---|---|---|---|---|
 | 0 | Architecture foundation | **DONE (verified)** | — | `reports/phase-0-architecture-status.md` |
-| 1 | Star ratings & meta progression | **NOT STARTED** (current) | 0 | `reports/phase-1-star-ratings-status.md` |
-| 2 | More levels & visual theming | NOT STARTED | 1 | create when started |
+| 1 | Star ratings & meta progression | **DONE (verified)** | 0 | `reports/phase-1-star-ratings-status.md` |
+| 2 | More levels & visual theming | **NOT STARTED** (current) | 1 | `reports/phase-2-levels-theming-status.md` |
 | 3 | Enemies | NOT STARTED | 2 | create when started |
 | 4 | Powerups | NOT STARTED | 2 | create when started |
 | 5 | Boss & fertilization finale | NOT STARTED | 3, 4 | create when started |
@@ -38,14 +42,14 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 1 — Star ratings & meta progression.** Multi-criteria 1–3 star ratings from
-`starCriteria`/`parTime`, persisted best stars/times, star rewards (no progression gating), final-stage
-rating, high-score table, and HUD progress toward the next star.
+**Phase 2 — More levels & visual theming.** Expand 4 → 8–10 stages with distinct palettes,
+procedural background tiles, parallax layers, wall styles, hazard mixes, enemy pools, par times,
+star criteria and music variations. Fully wire stage intros and stage select.
 
-- New: `src/utils/Rating.js`
-- Changes: `StageClearScene`, `GameScene` (`stageStats`), `HudScene`, `GameOverScene`,
-  `TitleScene`, `StageSelectScene`, `config.js`
-- Full checklist + acceptance criteria: `reports/phase-1-star-ratings-status.md`
+- Changes: `config.js`, `TextureGenerator.js`, `StageTheme.js`, `GameScene.js`, `HudScene.js`,
+  `StageSelectScene.js`, `InstructionsScene.js`, `SpawnDirector.js`
+- **Watch-out:** `StageSelectScene` needs pagination/scrolling for 8–10 stages
+- Full checklist + acceptance criteria: `reports/phase-2-levels-theming-status.md`
 
 ## Change log
 
@@ -54,6 +58,7 @@ rating, high-score table, and HUD progress toward the next star.
 | 2026-12-23 | Explored full codebase (~4,800 lines). Produced the phased enhancement plan in conversation. Created `PHASES.md`, `PROGRESS.md`, `reports/phase-0-architecture-status.md`, and `reports/_status-report-template.md`. No source files modified. |
 | 2026-12-23 | Moved the four docs into `docs/` in the repo; baseline user work was committed as `3b9bc0b` ("graphic enhancements"), leaving a clean tree. Build mode enabled; Phase 0 started. |
 | 2026-12-23 | **Phase 0 complete.** Added 9 new files (`SaveManager`, `AudioManager`, `RunState`, `Fx`, `StageTheme`, `SpawnDirector`, `OptionsScene`, `StageSelectScene`, `phase-1` report), refactored `config.js` to a data-driven stage schema, migrated all SFX/music and persistence call sites, wired run state across all scene transitions, added dev-only `window.__game` for scripted verification, and updated `README.md`. `npm run build` clean (pre-existing Phaser chunk-size warning only); browser smoke tests of all scene flows passed with zero console errors. Created `reports/phase-1-star-ratings-status.md` for the next phase. |
+| 2026-12-23 | **Phase 1 complete.** Added `Rating.js` points-based multi-criteria ratings, `RATING`/`SCORE_STAR_BONUS` config, rating stat counters, `finalizeStage()`/`recordRating()` in `GameScene`, redesigned `StageClearScene` (star reveal + chimes + `Fx.starBurst` + objectives + finale variant), HUD star progress + intro card, `GameOverScene` top-5 high-score table + career stars, title/stage-select career stars, `sfxStar` chime, 3★ extra-life reward, and `SaveManager` storage-event sync for multi-tab safety. `npm run build` clean; browser tests covered 1★/2★/3★, finale summary, victory/lose screens, bonus-round handoff, and persistence across a fresh page load with zero console errors. Created `reports/phase-2-levels-theming-status.md`. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 

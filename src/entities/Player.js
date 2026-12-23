@@ -207,6 +207,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   spawnBullet(bulletGroup, vx, vy) {
     const bullet = bulletGroup.getFirstDead(false);
     if (!bullet) return;
+    // Rating accuracy counter (BonusRoundScene has no stageStats)
+    if (this.scene.stageStats) this.scene.stageStats.shotsFired++;
     bullet.enableBody(true, this.x, this.y - 20, true, true);
     bullet.setVelocity(vx, vy);
     bullet.lifespan = 1500;

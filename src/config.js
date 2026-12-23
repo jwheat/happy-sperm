@@ -186,6 +186,22 @@ export const STAGES = [
 // Scoring
 export const SCORE_ENERGY = 25;
 export const SCORE_STAGE_CLEAR = 1000;
+export const SCORE_STAR_BONUS = 250; // per star earned, added at stage clear
+
+// Star rating (Phase 1)
+//
+// Points-based: 1★ for clearing, then `star2Points` / `star3Points` thresholds.
+// Criteria weights sum to 100; stages may override any value via `starCriteria`.
+export const RATING = {
+  star2Points: 45,
+  star3Points: 75,
+  weights: { kills: 40, time: 20, noHit: 15, accuracy: 10, energy: 8, powerups: 7 },
+  energyTarget: 10,
+  powerupTarget: 3,
+  noHitGrace: 3,       // hits before the no-hit criterion reaches 0
+  extraLifeAtStars: 3, // reward: +1 life for a 3★ clear
+  maxLives: 5,
+};
 
 // Bullet pool
 export const BULLET_POOL_SIZE = 30;

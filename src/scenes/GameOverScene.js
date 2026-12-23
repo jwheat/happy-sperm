@@ -12,6 +12,7 @@ export class GameOverScene extends Phaser.Scene {
     this.finalStage = data.stage || 0;
     this.totalTime = data.totalTime || 0;
     this.characterId = data.character || 'happy';
+    this.runStars = data.stars || 0;
   }
 
   create() {
@@ -22,6 +23,8 @@ export class GameOverScene extends Phaser.Scene {
     // Play appropriate music
     const audio = this.registry.get('audio');
     if (audio) audio.playMusic(this.win ? 'victory' : 'gameOver');
+    const save = this.registry.get('save');
+    const totalStars = save ? save.getTotalStars() : 0;
 
     if (this.win) {
       this.add.text(GAME_WIDTH / 2, 140, 'FERTILIZED!', {
@@ -38,7 +41,7 @@ export class GameOverScene extends Phaser.Scene {
       }).setOrigin(0.5);
 
       // Egg
-      const egg = this.add.image(GAME_WIDTH / 2, 310, 'egg').setScale(1.5);
+      const egg = this.add.image(GAME_WIDTH / 2, 300, 'egg').setScale(1.2);
       this.tweens.add({
         targets: egg,
         scaleX: 1.7,
@@ -65,7 +68,7 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     // Score
-    this.add.text(GAME_WIDTH / 2, 410, `Final Score: ${this.finalScore}`, {
+    this.add.text(GAME_WIDTH / 2, 400, `Final Score: ${this.finalScore}`, {
       fontSize: '22px',
       fontFamily: 'monospace',
       color: '#ffffff',
@@ -75,16 +78,25 @@ export class GameOverScene extends Phaser.Scene {
     const mins = Math.floor(this.totalTime / 60);
     const secs = Math.floor(this.totalTime % 60);
     const ms = Math.floor((this.totalTime % 1) * 100);
-    this.add.text(GAME_WIDTH / 2, 450, `Time: ${mins}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`, {
+    this.add.text(GAME_WIDTH / 2, 435, `Time: ${mins}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`, {
       fontSize: '16px',
       fontFamily: 'monospace',
       color: '#44ffff',
     }).setOrigin(0.5);
 
+    // Total stars earned (career)
+    this.add.text(GAME_WIDTH / 2, 468,
+      `STARS  ★ ${totalStars}/${STAGES.length * 3}`, {
+        fontSize: '14px', fontFamily: 'Audiowide', color: '#ffdd44',
+      }).setOrigin(0.5);
+
+    // Local high-score table
+    this.displayHighScores(save, 500);
+
     // Restart prompt
     const restartText = this.add.text(
       GAME_WIDTH / 2,
-      520,
+      625,
       this.win ? 'Press ENTER to play again' : 'Press ENTER to try again',
       {
         fontSize: '16px',
@@ -114,7 +126,7 @@ export class GameOverScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-SPACE', this.handleSpace, this);
     this.input.on('pointerdown', this.handleEnter, this);
 
-    this.add.text(GAME_WIDTH / 2, 560, 'SPACE for title screen', {
+    this.add.text(GAME_WIDTH / 2, 665, 'SPACE for title screen', {
       fontSize: '12px',
       fontFamily: 'monospace',
       color: '#888888',
@@ -125,6 +137,29 @@ export class GameOverScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-ENTER', this.handleEnter, this);
       this.input.keyboard.off('keydown-SPACE', this.handleSpace, this);
       this.input.off('pointerdown', this.handleEnter, this);
+    });
+  }
+
+  displayHighScores(save, top) {
+    const scores = save ? save.getHighScores() : [];
+    this.add.text(GAME_WIDTH / 2, top, 'TOP SWIMMERS', {
+      fontSize: '13px', fontFamily: 'Bungee', color: '#44ffff',
+    }).setOrigin(0.5);
+
+    if (scores.length === 0) {
+      this.add.text(GAME_WIDTH / 2, top + 24, 'No records yet', {
+        fontSize: '11px', fontFamily: 'monospace', color: '#777777',
+      }).setOrigin(0.5);
+      return;
+    }
+
+    scores.slice(0, 5).forEach((entry, i) => {
+      const name = (CHARACTERS[entry.character] || CHARACTERS.happy).name;
+      this.add.text(GAME_WIDTH / 2, top + 24 + i * 20,
+        `${i + 1}. ${String(entry.score).padStart(7, '0')}   ${name.padEnd(8)}  ★${entry.stars}  ${entry.date}`, {
+          fontSize: '11px', fontFamily: 'monospace',
+          color: i === 0 ? '#ffff88' : '#aaaaaa',
+        }).setOrigin(0.5);
     });
   }
 

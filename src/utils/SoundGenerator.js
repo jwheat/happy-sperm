@@ -118,6 +118,24 @@ export function generateSounds(scene) {
     })
   );
 
+  // --- Star chime: bright bell (pitched up per star via playback rate) ---
+  promises.push(
+    renderBuffer(audioCtx.sampleRate, 0.35, (buf) => {
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const t = i / buf.sampleRate;
+        const env = Math.exp(-t * 9) * (1 - t / 0.35);
+        data[i] = (
+          Math.sin(2 * Math.PI * 880 * t) * 0.6 +
+          Math.sin(2 * Math.PI * 1320 * t) * 0.25 +
+          Math.sin(2 * Math.PI * 1760 * t) * 0.15
+        ) * env * 0.3;
+      }
+    }).then((buffer) => {
+      scene.cache.audio.add('sfxStar', buffer);
+    })
+  );
+
   // --- UI swoosh: breathy sweep ---
   promises.push(
     renderBuffer(audioCtx.sampleRate, 0.2, (buf) => {
