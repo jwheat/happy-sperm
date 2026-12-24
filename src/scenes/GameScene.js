@@ -337,6 +337,17 @@ export class GameScene extends Phaser.Scene {
     if (this.powerupSyncTimer >= 250) {
       this.powerupSyncTimer = 0;
       this.syncPowerups();
+
+      // Dynamic music layers: boss / low-life intensity
+      if (this.audio) {
+        let intensity = 0;
+        if (this.boss && this.boss.active && !this.boss.defeated) {
+          intensity = this.boss.hp / this.boss.maxHp < 0.34 ? 2 : 1;
+        } else if (this.lives <= 1) {
+          intensity = 1;
+        }
+        this.audio.setMusicIntensity(intensity);
+      }
     }
 
     // Bullet time slows world entities without changing stage progress
@@ -552,7 +563,7 @@ export class GameScene extends Phaser.Scene {
     this.boss = new Boss(this, GAME_WIDTH / 2, -80, bossKey);
 
     this.events.emit('showMessage', `${this.bossCfg.name}!`);
-    if (this.audio) this.audio.playMusic(this.bossCfg.musicTrack || 'game');
+    if (this.audio) this.audio.crossfadeTo(this.bossCfg.musicTrack || 'game');
 
     this.tweens.add({
       targets: this.boss,
@@ -582,7 +593,7 @@ export class GameScene extends Phaser.Scene {
     point.setTintFill(0xffffff);
     this.time.delayedCall(80, () => { if (point.active) point.clearTint(); });
     this.fx.burst(point.x, point.y, 0xffdd44, 4);
-    this.audio.playSfx('sfxHit', { volume: 0.25 });
+    this.audio.playSfx('sfxCombo', { volume: 0.3 });
 
     if (point.hp <= 0) {
       this.fx.burst(point.x, point.y, 0xffdd44, 12);
@@ -620,7 +631,7 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('showMessage', 'GUARDIAN DOWN!');
     this.cameras.main.shake(600, 0.015);
     this.fx.shockwave(boss.x, boss.y, 0xffffcc, 200, 700);
-    this.audio.playSfx('sfxExplosion', { volume: 0.6 });
+    this.audio.playSfx('sfxBossDeath', { volume: 0.6 });
 
     // Multi-stage explosion
     for (let i = 0; i < 5; i++) {
@@ -995,7 +1006,7 @@ export class GameScene extends Phaser.Scene {
         }
         this.events.emit('showMessage', '1-UP!');
         this.fx.floatingText(this.player.x, this.player.y - 30, '1-UP!', '#44ff88');
-        this.audio.playSfx('sfxPowerup', { volume: 0.5 });
+        this.audio.playSfx('sfxOneUp', { volume: 0.5 });
         break;
 
       case 'screenClear':

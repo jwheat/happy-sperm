@@ -8,7 +8,7 @@ Happy Sperm is a vertically-scrolling arcade shooter where you guide a determine
 
 ### Features
 
-- Procedurally generated sprites, sounds, and chiptune music
+- Procedurally generated sprites, 21 sound effects, and 9 chiptune tracks with lookahead scheduling
 - 9 themed stages with increasing difficulty, parallax backgrounds and organic tube walls
 - A multi-phase boss, a mid-game mini-boss, and a fertilization finale
 - Bonus rounds

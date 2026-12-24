@@ -22,7 +22,11 @@ export class GameOverScene extends Phaser.Scene {
 
     // Play appropriate music
     const audio = this.registry.get('audio');
-    if (audio) audio.playMusic(this.win ? 'victory' : 'gameOver');
+    if (audio) {
+      audio.crossfadeTo(this.win ? 'victory' : 'gameOver', 500);
+      audio.setMusicIntensity(0);
+      if (this.win) audio.playSfx('sfxFanfare', { volume: 0.5 });
+    }
     const save = this.registry.get('save');
     const totalStars = save ? save.getTotalStars() : 0;
 

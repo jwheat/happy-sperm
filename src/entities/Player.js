@@ -238,6 +238,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.powerups.shield) {
       this.clearPowerup('shield');
       this.setInvulnerable(500);
+      this.scene.audio.playSfx('sfxShieldAbsorb', { volume: 0.45 });
       this.scene.events.emit('showMessage', 'Shield absorbed hit!');
       return false;
     }

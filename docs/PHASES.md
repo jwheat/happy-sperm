@@ -60,7 +60,8 @@ branch from production builds.
   `zigzag`/`chase`/`shoots` flags; 5 powerups with flat 25% drop chance.
   **Phase 3 expanded to 10 config-driven enemy types** and added `CIVILIAN_PENALTY`.
   **Phase 4 expanded powerups to 13** with instant/timed effects, weighted drops and a
-  run-persistent weapon level. Phase 1 added `sfxStar` to the 9 baseline SFX.
+  run-persistent weapon level. **Phase 6 replaced the 9 baseline SFX (+ `sfxStar`) with 21
+  offline-synthesized sounds** and moved music to lookahead scheduling with 9 named tracks.
 - **No persistence at baseline**: no localStorage anywhere, no high scores, no settings, no
   unlocks, no level select. Phase 0/1 added `SaveManager` (settings, per-stage records, unlocks,
   high scores, stats, multi-tab `storage` sync).
@@ -85,7 +86,8 @@ branch from production builds.
 - `BONUS_SCORE_MULTIPLIER` is imported into `BonusRoundScene` but unused (an "x2" text is hardcoded).
 - `SCORE_ENERGY` duplicates `POWERUP_TYPES.ENERGY.score`.
 - `sfxDive` is generated but used for the rival-sperm *chase* entrance, not a dive behavior.
-- `MusicPlayer` uses `setInterval` for note scheduling → timing jitter.
+- ~~`MusicPlayer` uses `setInterval` for note scheduling → timing jitter.~~ **Fixed in Phase 6**
+  (25ms lookahead scheduler, notes scheduled against `ctx.currentTime`).
 - `sfx...` volumes are inconsistent across scenes; no music/SFX volume separation or mute.
 
 ### Baseline state (as of Phase 0 start)
@@ -260,9 +262,15 @@ the dedicated boss track; no new SFX were added.
 - Original driving bass ostinato in the spirit of the Spy Hunter / "Peter Gunn" feel — **do not copy
   the copyrighted melody**.
 - Autoplay user-gesture handling, mute/volume persistence, music ducking under big SFX.
-- **Phase 6 must verify the temporary dev mute** (`SaveManager.settings.muted` was set to `true`
-  at the user's request during Phase 2) and restore normal audio before the sound overhaul.
-  `AudioManager` already has storage-event sync so a MUTE toggle in Options applies everywhere.
+- ~~**Phase 6 must verify the temporary dev mute**~~ **Done in Phase 6:** the mute was cleared at
+  the start of the phase and volumes restored to defaults. `AudioManager` storage-event sync keeps
+  mute/volume changes consistent across tabs.
+
+**Phase 6 delivered:** 21 SFX via an offline synth helper (ADSR/filtered noise/layered tones),
+lookahead Web Audio scheduling, `gameUterus`/`gameCanal`/`gameGauntlet` variants + `bonus`/`boss`
+tracks, an original driving bass ostinato, `setMusicIntensity()` dynamic layers, `duckKeys`,
+`crossfadeTo()` transitions, and new SFX wiring across scenes/entities. `stage.musicTrack` and
+`BOSSES[].musicTrack` now point at distinct tracks.
 
 **Acceptance:** no audible jitter, volumes/mute persist, no console errors when audio context is
 suspended by tab blur (`visibilitychange` handler in `main.js` must keep working).

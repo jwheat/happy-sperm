@@ -106,7 +106,7 @@ export class OptionsScene extends Phaser.Scene {
       const value = Number(Math.max(0, Math.min(1, v)).toFixed(2));
       this.save.setSetting(key, value);
       this.audio.applySettings();
-      this.audio.playSfx('sfxPickup', { volume: 0.3 });
+      this.audio.playSfx('sfxMenuMove', { volume: 0.3 });
       this.refresh();
     };
 
@@ -136,7 +136,7 @@ export class OptionsScene extends Phaser.Scene {
     const apply = (v) => {
       this.save.setSetting(key, v);
       this.audio.applySettings();
-      this.audio.playSfx('sfxSwoosh', { volume: 0.3 });
+      this.audio.playSfx('sfxMenuMove', { volume: 0.3 });
       this.refresh();
     };
 
@@ -160,7 +160,7 @@ export class OptionsScene extends Phaser.Scene {
 
     const apply = (value) => {
       this.save.setSetting(key, value);
-      this.audio.playSfx('sfxSwoosh', { volume: 0.3 });
+      this.audio.playSfx('sfxMenuMove', { volume: 0.3 });
       this.refresh();
     };
     const cycle = (dir) => {

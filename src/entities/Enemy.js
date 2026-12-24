@@ -247,7 +247,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.armorLeft--;
       this.setTintFill(0x88ccff);
       this.scene.time.delayedCall(80, () => { if (this.active) this.clearTint(); });
-      this.scene.audio.playSfx('sfxHit', { volume: 0.2 });
+      this.scene.audio.playSfx('sfxHitEnemy', { volume: 0.3 });
       this.drawPips();
       return false;
     }
@@ -255,6 +255,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp -= amount;
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(80, () => { if (this.active) this.clearTint(); });
+    if (this.hp > 0) this.scene.audio.playSfx('sfxHitEnemy', { volume: 0.22 });
     if (this.scene.fx) this.scene.fx.damageNumber(this.x, this.y - 12, amount);
     this.drawPips();
     return this.hp <= 0;

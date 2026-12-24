@@ -149,7 +149,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.selected = Math.min(page * PAGE_SIZE, STAGES.length - 1);
     this.buildRows();
     this.renderSelection();
-    if (this.audio) this.audio.playSfx('sfxSwoosh', { volume: 0.3 });
+    if (this.audio) this.audio.playSfx('sfxMenuMove', { volume: 0.3 });
   }
 
   renderSelection() {
@@ -175,7 +175,7 @@ export class StageSelectScene extends Phaser.Scene {
       difficulty: this.save.getSetting('difficulty'),
     });
 
-    if (this.audio) this.audio.playSfx('sfxPowerup', { volume: 0.4 });
+    if (this.audio) this.audio.playSfx('sfxMenuSelect', { volume: 0.45 });
     this.scene.start('GameScene', { stage: i, score: 0, lives: ch.lives, character: id });
   }
 

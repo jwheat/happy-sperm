@@ -386,7 +386,7 @@ export class TitleScene extends Phaser.Scene {
         duration: 400,
         ease: 'Back.easeOut',
       });
-      this.audio.playSfx('sfxSwoosh', { volume: 0.4 });
+      this.audio.playSfx('sfxMenuMove', { volume: 0.4 });
     }
   }
 
@@ -419,6 +419,7 @@ export class TitleScene extends Phaser.Scene {
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
     startRun(this, { stage: 0, character: id, lives: ch.lives });
+    this.audio.playSfx('sfxMenuSelect', { volume: 0.45 });
     this.scene.start('GameScene', {
       stage: 0,
       score: 0,

@@ -163,6 +163,7 @@ export class BonusRoundScene extends Phaser.Scene {
     });
 
     this.audio.playSfx('sfxPowerup', { volume: 0.3 });
+    this.audio.crossfadeTo('bonus', 400);
   }
 
   generateWave(index, wallColor) {

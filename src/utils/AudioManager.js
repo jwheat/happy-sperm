@@ -24,7 +24,9 @@ export class AudioManager {
     this.ctx = this.sound.context || null;
 
     this.lastPlayed = Object.create(null);
-    this.duckKeys = new Set();            // Phase 6 registers big SFX here
+    this.duckKeys = new Set([             // big sounds briefly duck the music
+      'sfxExplosion', 'sfxBossDeath', 'sfxBossFire', 'sfxFanfare', 'sfxOneUp',
+    ]);
     this.duckTimer = null;
 
     // Music bus
@@ -83,6 +85,11 @@ export class AudioManager {
   setMute(muted) {
     if (this.save) this.save.setSetting('muted', !!muted);
     this.applySettings();
+  }
+
+  /** Dynamic music layers (0 normal, 1 extra hats, 2 extra hats + arp). */
+  setMusicIntensity(level) {
+    if (this.music) this.music.setIntensity(level);
   }
 
   /**

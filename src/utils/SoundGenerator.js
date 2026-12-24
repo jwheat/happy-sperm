@@ -1,186 +1,224 @@
 /**
- * Procedurally generates all game sounds using Web Audio API.
- * Called once during BootScene.
+ * Procedurally generates all game sounds using Web Audio API (Phase 6).
+ * Called once during BootScene; each sound is rendered offline with layered
+ * oscillators / filtered noise and ADSR gain envelopes, then cached by key.
  */
 export function generateSounds(scene) {
-  const audioCtx = scene.sound.context;
+  const sampleRate = scene.sound.context.sampleRate;
 
-  const promises = [];
-
-  // --- Player shoot: short bright "pew" ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.12, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const freq = 1200 - t * 8000; // descending chirp
-        data[i] = Math.sin(2 * Math.PI * freq * t) * (1 - t / 0.12) * 0.3;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxShoot', buffer);
-    })
-  );
-
-  // --- Triple shot: wider "pew" ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.15, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const freq = 1400 - t * 9000;
-        const freq2 = 900 - t * 5000;
-        const env = (1 - t / 0.15);
-        data[i] = (Math.sin(2 * Math.PI * freq * t) + Math.sin(2 * Math.PI * freq2 * t)) * env * 0.2;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxTripleShoot', buffer);
-    })
-  );
-
-  // --- Enemy explosion: crunchy burst ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.25, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const noise = Math.random() * 2 - 1;
-        const tone = Math.sin(2 * Math.PI * (150 - t * 400) * t);
-        const env = Math.max(0, 1 - t / 0.25);
-        data[i] = (noise * 0.4 + tone * 0.6) * env * env * 0.35;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxExplosion', buffer);
-    })
-  );
-
-  // --- Enemy dive/kamikaze: descending angry buzz ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.4, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const freq = 600 - t * 800;
-        const buzz = Math.sign(Math.sin(2 * Math.PI * freq * t)); // square wave
-        const mod = Math.sin(2 * Math.PI * 30 * t); // tremolo
-        const env = Math.max(0, 1 - t / 0.4);
-        data[i] = buzz * (0.5 + 0.5 * mod) * env * 0.2;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxDive', buffer);
-    })
-  );
-
-  // --- Player hit: painful thud ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.3, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const noise = Math.random() * 2 - 1;
-        const tone = Math.sin(2 * Math.PI * (80 - t * 100) * t);
-        const env = Math.max(0, 1 - t / 0.3);
-        data[i] = (noise * 0.3 + tone * 0.7) * env * env * 0.4;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxHit', buffer);
-    })
-  );
-
-  // --- Pickup collect: happy ascending blip ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.15, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const freq = 600 + t * 3000; // ascending
-        const env = (1 - t / 0.15);
-        data[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.25;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxPickup', buffer);
-    })
-  );
-
-  // --- Powerup collect: sparkly arpeggio ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.3, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const step = Math.floor(t * 12); // 4 notes in 0.3s
-        const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
-        const freq = notes[Math.min(step % 4, 3)];
-        const env = (1 - t / 0.3);
-        data[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.2;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxPowerup', buffer);
-    })
-  );
-
-  // --- Star chime: bright bell (pitched up per star via playback rate) ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.35, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const env = Math.exp(-t * 9) * (1 - t / 0.35);
-        data[i] = (
-          Math.sin(2 * Math.PI * 880 * t) * 0.6 +
-          Math.sin(2 * Math.PI * 1320 * t) * 0.25 +
-          Math.sin(2 * Math.PI * 1760 * t) * 0.15
-        ) * env * 0.3;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxStar', buffer);
-    })
-  );
-
-  // --- UI swoosh: breathy sweep ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.2, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const noise = Math.random() * 2 - 1;
-        // Bandpass-ish: mix noise with a rising sine sweep
-        const sweep = Math.sin(2 * Math.PI * (300 + t * 4000) * t);
-        // Envelope: quick attack, smooth fade
-        const env = Math.sin(Math.PI * t / 0.2) * (1 - t / 0.2);
-        data[i] = (noise * 0.6 + sweep * 0.4) * env * 0.18;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxSwoosh', buffer);
-    })
-  );
-
-  // --- Enemy shoot: lower "bwop" ---
-  promises.push(
-    renderBuffer(audioCtx.sampleRate, 0.1, (buf) => {
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / buf.sampleRate;
-        const freq = 400 - t * 2000;
-        data[i] = Math.sin(2 * Math.PI * freq * t) * (1 - t / 0.1) * 0.2;
-      }
-    }).then((buffer) => {
-      scene.cache.audio.add('sfxEnemyShoot', buffer);
-    })
-  );
-
-  return Promise.all(promises);
+  return Promise.all(SOUND_DEFS.map((def) =>
+    renderSfx(sampleRate, def.duration, def.build)
+      .then((buffer) => { scene.cache.audio.add(def.key, buffer); })
+  ));
 }
 
-/**
- * Render a procedural audio buffer offline.
- */
-function renderBuffer(sampleRate, duration, fillFn) {
-  const length = Math.floor(sampleRate * duration);
-  const buffer = new AudioBuffer({
-    numberOfChannels: 1,
-    length,
-    sampleRate,
+/** Render one sound into an AudioBuffer using an OfflineAudioContext. */
+function renderSfx(sampleRate, duration, build) {
+  const ctx = new OfflineAudioContext(1, Math.max(1, Math.floor(sampleRate * duration)), sampleRate);
+  build(ctx, ctx.destination);
+  return ctx.startRendering();
+}
+
+/** Oscillator voice with an attack/decay envelope and optional pitch sweep/filter. */
+function tone(ctx, dest, {
+  freq, endFreq = null, type = 'square', start = 0, duration = 0.2,
+  volume = 0.2, attack = 0.005, filter = null,
+} = {}) {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+
+  let node = osc;
+  if (filter) {
+    const biquad = ctx.createBiquadFilter();
+    biquad.type = filter.type || 'lowpass';
+    biquad.frequency.value = filter.freq || 2000;
+    if (filter.q) biquad.Q.value = filter.q;
+    node.connect(biquad);
+    node = biquad;
+  }
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  node.connect(gain);
+  gain.connect(dest);
+  osc.start(start);
+  osc.stop(start + duration + 0.01);
+}
+
+/** White-noise voice with an attack/decay envelope and optional filter. */
+function noise(ctx, dest, {
+  start = 0, duration = 0.2, volume = 0.2, attack = 0.003, filter = null,
+} = {}) {
+  const length = Math.max(1, Math.ceil(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  let node = src;
+  if (filter) {
+    const biquad = ctx.createBiquadFilter();
+    biquad.type = filter.type || 'lowpass';
+    biquad.frequency.setValueAtTime(filter.freq || 2000, start);
+    if (filter.endFreq) biquad.frequency.exponentialRampToValueAtTime(Math.max(60, filter.endFreq), start + duration);
+    if (filter.q) biquad.Q.value = filter.q;
+    node.connect(biquad);
+    node = biquad;
+  }
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  node.connect(gain);
+  gain.connect(dest);
+  src.start(start);
+  src.stop(start + duration + 0.01);
+}
+
+/** A short ascending/descending note sequence. */
+function arpeggio(ctx, dest, notes, step, type = 'square', volume = 0.16) {
+  notes.forEach((freq, i) => {
+    tone(ctx, dest, { freq, type, start: i * step, duration: step * 1.6, volume });
   });
-  fillFn(buffer);
-  return Promise.resolve(buffer);
 }
+
+const SOUND_DEFS = [
+  // --- Core combat ---
+  {
+    key: 'sfxShoot', duration: 0.16,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 1400, endFreq: 320, duration: 0.12, volume: 0.26, filter: { type: 'lowpass', freq: 3500 } });
+      noise(ctx, dest, { duration: 0.045, volume: 0.14, filter: { type: 'highpass', freq: 2500 } });
+    },
+  },
+  {
+    key: 'sfxTripleShoot', duration: 0.18,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 1500, endFreq: 300, duration: 0.14, volume: 0.2 });
+      tone(ctx, dest, { freq: 900, endFreq: 260, type: 'triangle', duration: 0.14, volume: 0.16 });
+      noise(ctx, dest, { duration: 0.05, volume: 0.12, filter: { type: 'highpass', freq: 2000 } });
+    },
+  },
+  {
+    key: 'sfxExplosion', duration: 0.32,
+    build: (ctx, dest) => {
+      noise(ctx, dest, { duration: 0.3, volume: 0.34, filter: { type: 'lowpass', freq: 1800, endFreq: 180 } });
+      tone(ctx, dest, { freq: 170, endFreq: 45, type: 'triangle', duration: 0.28, volume: 0.28 });
+    },
+  },
+  {
+    key: 'sfxDive', duration: 0.42,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 600, endFreq: 140, type: 'sawtooth', duration: 0.4, volume: 0.18, filter: { type: 'lowpass', freq: 1600 } });
+      tone(ctx, dest, { freq: 30, type: 'sine', duration: 0.4, volume: 0.1 });
+    },
+  },
+  {
+    key: 'sfxHit', duration: 0.32,
+    build: (ctx, dest) => {
+      noise(ctx, dest, { duration: 0.22, volume: 0.26, filter: { type: 'lowpass', freq: 900 } });
+      tone(ctx, dest, { freq: 110, endFreq: 45, type: 'triangle', duration: 0.3, volume: 0.34 });
+    },
+  },
+  {
+    key: 'sfxPickup', duration: 0.18,
+    build: (ctx, dest) => tone(ctx, dest, { freq: 600, endFreq: 1700, duration: 0.15, volume: 0.22 }),
+  },
+  {
+    key: 'sfxPowerup', duration: 0.42,
+    build: (ctx, dest) => arpeggio(ctx, dest, [523, 659, 784, 1047], 0.09, 'square', 0.16),
+  },
+  {
+    key: 'sfxEnemyShoot', duration: 0.14,
+    build: (ctx, dest) => tone(ctx, dest, { freq: 420, endFreq: 160, duration: 0.12, volume: 0.2, filter: { type: 'lowpass', freq: 1400 } }),
+  },
+  {
+    key: 'sfxStar', duration: 0.42,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 880, type: 'sine', duration: 0.38, volume: 0.22 });
+      tone(ctx, dest, { freq: 1320, type: 'sine', duration: 0.34, volume: 0.1 });
+      tone(ctx, dest, { freq: 1760, type: 'sine', duration: 0.3, volume: 0.06 });
+    },
+  },
+  {
+    key: 'sfxSwoosh', duration: 0.24,
+    build: (ctx, dest) => noise(ctx, dest, { duration: 0.22, volume: 0.18, filter: { type: 'bandpass', freq: 400, endFreq: 4200, q: 1.2 } }),
+  },
+
+  // --- Phase 6 additions ---
+  {
+    key: 'sfxHitEnemy', duration: 0.12,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 2100, endFreq: 1200, type: 'triangle', duration: 0.09, volume: 0.18 });
+      noise(ctx, dest, { duration: 0.05, volume: 0.1, filter: { type: 'highpass', freq: 3000 } });
+    },
+  },
+  {
+    key: 'sfxShieldAbsorb', duration: 0.28,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 1200, type: 'sine', duration: 0.25, volume: 0.2 });
+      tone(ctx, dest, { freq: 1800, type: 'sine', duration: 0.2, volume: 0.1 });
+      noise(ctx, dest, { duration: 0.08, volume: 0.1, filter: { type: 'highpass', freq: 4000 } });
+    },
+  },
+  {
+    key: 'sfxBossCharge', duration: 0.5,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 120, endFreq: 480, type: 'sawtooth', duration: 0.48, volume: 0.16, filter: { type: 'lowpass', freq: 900, endFreq: 2600 } });
+      noise(ctx, dest, { duration: 0.48, volume: 0.1, filter: { type: 'bandpass', freq: 600, endFreq: 3000, q: 2 } });
+    },
+  },
+  {
+    key: 'sfxBossFire', duration: 0.38,
+    build: (ctx, dest) => {
+      noise(ctx, dest, { duration: 0.35, volume: 0.3, filter: { type: 'lowpass', freq: 2600, endFreq: 300 } });
+      tone(ctx, dest, { freq: 240, endFreq: 60, type: 'square', duration: 0.32, volume: 0.24 });
+    },
+  },
+  {
+    key: 'sfxBossDeath', duration: 0.9,
+    build: (ctx, dest) => {
+      noise(ctx, dest, { duration: 0.85, volume: 0.32, filter: { type: 'lowpass', freq: 2200, endFreq: 120 } });
+      tone(ctx, dest, { freq: 200, endFreq: 35, type: 'sawtooth', duration: 0.85, volume: 0.24 });
+      [0, 0.16, 0.34, 0.55].forEach((t, i) => {
+        tone(ctx, dest, { freq: 420 - i * 70, endFreq: 90, start: t, duration: 0.3, volume: 0.16 });
+      });
+    },
+  },
+  {
+    key: 'sfxFanfare', duration: 0.9,
+    build: (ctx, dest) => arpeggio(ctx, dest, [523, 659, 784, 1047, 1319], 0.13, 'square', 0.17),
+  },
+  {
+    key: 'sfxMenuMove', duration: 0.09,
+    build: (ctx, dest) => tone(ctx, dest, { freq: 900, endFreq: 1200, duration: 0.07, volume: 0.14 }),
+  },
+  {
+    key: 'sfxMenuSelect', duration: 0.22,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 660, endFreq: 990, duration: 0.18, volume: 0.18 });
+      tone(ctx, dest, { freq: 1320, type: 'sine', start: 0.06, duration: 0.14, volume: 0.1 });
+    },
+  },
+  {
+    key: 'sfxOneUp', duration: 0.5,
+    build: (ctx, dest) => arpeggio(ctx, dest, [659, 880, 1175, 1568], 0.1, 'triangle', 0.18),
+  },
+  {
+    key: 'sfxCombo', duration: 0.14,
+    build: (ctx, dest) => tone(ctx, dest, { freq: 1600, endFreq: 2400, type: 'sine', duration: 0.12, volume: 0.16 }),
+  },
+  {
+    key: 'sfxWarning', duration: 0.46,
+    build: (ctx, dest) => {
+      tone(ctx, dest, { freq: 740, duration: 0.2, volume: 0.16, filter: { type: 'lowpass', freq: 1800 } });
+      tone(ctx, dest, { freq: 560, start: 0.22, duration: 0.22, volume: 0.16, filter: { type: 'lowpass', freq: 1800 } });
+    },
+  },
+];

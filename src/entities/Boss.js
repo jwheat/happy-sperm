@@ -97,7 +97,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       this.setTintFill(0xffffff);
       scene.time.delayedCall(150, () => { if (this.active) this.clearTint(); });
       scene.events.emit('bossPhaseChanged', phase);
-      scene.audio.playSfx('sfxDive', { volume: 0.4 });
+      scene.audio.playSfx('sfxWarning', { volume: 0.45 });
       scene.fx.shockwave(this.x, this.y, 0xffffcc, 90, 400);
       this.spawnWeakPoints();
     }
@@ -117,6 +117,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       this.telegraphing = true;
       this.telegraphAt = time;
       this.setTint(0xff6666);
+      scene.audio.playSfx('sfxBossCharge', { volume: 0.4 });
       scene.tweens.add({
         targets: this, scaleX: 1.08, scaleY: 1.08,
         duration: Math.max(80, this.cfg.telegraph / 2), yoyo: true,
@@ -169,7 +170,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       scene.spawnDebrisCloudAt(this.x, this.y + 60, 'SLOW');
     }
 
-    scene.audio.playSfx('sfxEnemyShoot', { volume: 0.35 });
+    scene.audio.playSfx('sfxBossFire', { volume: 0.45 });
     scene.events.emit('showMessage', `${pattern.toUpperCase()}!`);
   }
 

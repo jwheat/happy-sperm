@@ -200,7 +200,7 @@ export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
 export const STAGES = [
   {
     name: 'The Uterus', color: 0xff6688, bgColor: 0x330011, length: 180,
-    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile_uterus', musicTrack: 'game', boss: null,
+    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile_uterus', musicTrack: 'gameUterus', boss: null,
     scrollSpeed: 120,
     spawnRules: {
       interval: 1200, debrisInterval: 8000, energyInterval: 3000,
@@ -212,7 +212,7 @@ export const STAGES = [
   },
   {
     name: 'The Narrows', color: 0xff8866, bgColor: 0x331100, length: 180,
-    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile_narrows', musicTrack: 'game', boss: null,
+    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile_narrows', musicTrack: 'gameUterus', boss: null,
     scrollSpeed: 130,
     spawnRules: {
       interval: 1150, debrisInterval: 7500, energyInterval: 3000,
@@ -224,7 +224,7 @@ export const STAGES = [
   },
   {
     name: 'Cervical Canal', color: 0xcc66ff, bgColor: 0x220033, length: 200,
-    parTime: 100, theme: 'cervical', backgroundTile: 'bgTile_cervical', musicTrack: 'game', boss: null,
+    parTime: 100, theme: 'cervical', backgroundTile: 'bgTile_cervical', musicTrack: 'gameUterus', boss: null,
     scrollSpeed: 140,
     spawnRules: {
       interval: 1100, debrisInterval: 7000, energyInterval: 3000,
@@ -240,7 +240,7 @@ export const STAGES = [
   },
   {
     name: 'Antibody Alley', color: 0xff4444, bgColor: 0x330000, length: 210,
-    parTime: 105, theme: 'antibody', backgroundTile: 'bgTile_antibody', musicTrack: 'game', boss: null,
+    parTime: 105, theme: 'antibody', backgroundTile: 'bgTile_antibody', musicTrack: 'gameCanal', boss: null,
     scrollSpeed: 150,
     spawnRules: {
       interval: 1050, debrisInterval: 6500, energyInterval: 3000,
@@ -257,7 +257,7 @@ export const STAGES = [
   },
   {
     name: 'Cilia Rapids', color: 0x44ddff, bgColor: 0x001f33, length: 220,
-    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'game', boss: 'ciliaWarden',
+    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'gameCanal', boss: 'ciliaWarden',
     scrollSpeed: 158,
     spawnRules: {
       interval: 1000, debrisInterval: 6200, energyInterval: 3000,
@@ -275,7 +275,7 @@ export const STAGES = [
   },
   {
     name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270,
-    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile_fallopian', musicTrack: 'game', boss: null,
+    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile_fallopian', musicTrack: 'gameCanal', boss: null,
     scrollSpeed: 166,
     spawnRules: {
       interval: 950, debrisInterval: 6000, energyInterval: 3000,
@@ -293,7 +293,7 @@ export const STAGES = [
   },
   {
     name: 'The Gauntlet', color: 0x88cc44, bgColor: 0x112200, length: 200,
-    parTime: 100, theme: 'gauntlet', backgroundTile: 'bgTile_gauntlet', musicTrack: 'game', boss: null,
+    parTime: 100, theme: 'gauntlet', backgroundTile: 'bgTile_gauntlet', musicTrack: 'gameGauntlet', boss: null,
     scrollSpeed: 174,
     spawnRules: {
       interval: 900, debrisInterval: 5800, energyInterval: 3000,
@@ -311,7 +311,7 @@ export const STAGES = [
   },
   {
     name: 'Ovarian Approach', color: 0xddaa44, bgColor: 0x2a1c00, length: 180,
-    parTime: 90, theme: 'ovary', backgroundTile: 'bgTile_ovary', musicTrack: 'game', boss: null,
+    parTime: 90, theme: 'ovary', backgroundTile: 'bgTile_ovary', musicTrack: 'gameGauntlet', boss: null,
     scrollSpeed: 182,
     spawnRules: {
       interval: 850, debrisInterval: 5600, energyInterval: 3000,
@@ -329,7 +329,7 @@ export const STAGES = [
   },
   {
     name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120,
-    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'game', boss: 'ovumGuardian',
+    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'gameGauntlet', boss: 'ovumGuardian',
     scrollSpeed: 190,
     spawnRules: {
       interval: 800, debrisInterval: 5400, energyInterval: 3000,
@@ -358,14 +358,14 @@ export const BOSSES = {
     size: 100, radius: 42, baseY: 150, attackInterval: 2200, telegraph: 450,
     patterns: ['aimed', 'radial', 'wall'],
     weakPointCount: 2, weakPointHp: 3, weakPointDamage: 6, weakPointScore: 300,
-    addType: 'virusSwarm', mini: true, musicTrack: 'game',
+    addType: 'virusSwarm', mini: true, musicTrack: 'boss',
   },
   ovumGuardian: {
     key: 'ovumGuardian', name: 'OVUM GUARDIAN', hp: 60, phases: 3, score: 6000,
     size: 140, radius: 58, baseY: 160, attackInterval: 1900, telegraph: 500,
     patterns: ['radial', 'sweep', 'adds', 'wall', 'aimed'],
     weakPointCount: 3, weakPointHp: 3, weakPointDamage: 8, weakPointScore: 500,
-    addType: 'virusSwarm', mini: false, musicTrack: 'game',
+    addType: 'virusSwarm', mini: false, musicTrack: 'boss',
   },
 };
 

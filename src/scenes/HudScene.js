@@ -166,8 +166,10 @@ export class HudScene extends Phaser.Scene {
     this.onZoneChanged = (zone) => {
       if (zone === 'SLOW') {
         this.zoneText.setText('~ SLOW ZONE ~').setColor('#ddaa33').setAlpha(1);
+        if (this.gameScene.audio) this.gameScene.audio.playSfx('sfxWarning', { volume: 0.25 });
       } else if (zone === 'TURBULENT') {
         this.zoneText.setText('~ TURBULENCE ~').setColor('#6699ff').setAlpha(1);
+        if (this.gameScene.audio) this.gameScene.audio.playSfx('sfxWarning', { volume: 0.25 });
       } else {
         // Fade out when leaving zone
         this.tweens.add({

@@ -125,7 +125,7 @@ export class StageClearScene extends Phaser.Scene {
     });
 
     // Star-power fanfare (escalating chime SFX)
-    if (this.audio) this.audio.playSfx('sfxPowerup', { volume: 0.4 });
+    if (this.audio) this.audio.playSfx('sfxFanfare', { volume: 0.45 });
 
     this.input.keyboard.on('keydown-ENTER', this.advance, this);
     this.input.keyboard.on('keydown-SPACE', this.advance, this);

@@ -7,13 +7,12 @@
 
 ## Overall status
 
-**PHASES 0–5 COMPLETE — foundation, star ratings, 9 stages, enemies, powerups, and the boss finale implemented and verified.**
+**PHASES 0–6 COMPLETE — foundation, star ratings, 9 stages, enemies, powerups, boss finale, and the sound overhaul implemented and verified.**
 
-> **Temporary dev state:** audio is **muted** (`SaveManager.settings.muted = true`) at the user's
-> request while they listen to training. No sound/music code is being altered until Phase 6.
-> To unmute now: open OPTIONS (`O` on the title) and toggle MUTE, or set `muted` back to `false`
-> in the save. **Phase 6 must verify/unmute before the sound overhaul.** Added `storage`-event
-> syncing in `AudioManager` so a mute change propagates to all open tabs immediately.
+> **Audio restored in Phase 6:** the temporary dev mute (`settings.muted = true`, set at the user's
+> request during Phase 2) was cleared at the start of Phase 6. Audio is now unmuted with default
+> volumes (`musicVolume 0.35`, `sfxVolume 1`). `AudioManager` storage-event sync keeps all tabs in
+> agreement on mute/volume changes.
 
 - Docs relocated from `/Users/jonathanwheat/.opencode/plan` into this repo's `docs/` so every model
   working in the repo can see them (relative links between docs are unchanged).
@@ -39,9 +38,12 @@
 - Phase 5 delivered: `Boss.js` with 3-phase HP/telegraphed attacks/weak points, mini-boss and
   final boss configs, procedural boss textures/animations, segmented HUD boss bar, and a
   fertilization cinematic leading into the rated finale. Details: `reports/phase-5-boss-status.md`.
-- Current phase: **Phase 6 — Sound overhaul** (Phase 7 graphics polish also unblocked)
-- Next action: execute Phase 6 from `PHASES.md` §10 and `reports/phase-6-sound-status.md`.
-- **Phase 6 must verify the temporary dev mute** (see top of file) and restore normal audio.
+- Phase 6 delivered: unmuted audio, 21 procedural SFX via an offline synth helper (ADSR, filtered
+  noise, layered tones), lookahead Web Audio music scheduling, 3 gameplay track variations + bonus
+  + boss tracks, dynamic intensity layers, crossfades, ducking, and new SFX wiring across
+  scenes/entities. Details: `reports/phase-6-sound-status.md`.
+- Current phase: **Phase 7 — Graphics polish & performance**
+- Next action: execute Phase 7 from `PHASES.md` §11 and `reports/phase-7-graphics-status.md`.
 - Blocker: none.
 
 ## Phase table
@@ -54,8 +56,8 @@
 | 3 | Enemies | **DONE (verified)** | 2 | `reports/phase-3-enemies-status.md` |
 | 4 | Powerups | **DONE (verified)** | 2 | `reports/phase-4-powerups-status.md` |
 | 5 | Boss & fertilization finale | **DONE (verified)** | 3, 4 | `reports/phase-5-boss-status.md` |
-| 6 | Sound overhaul | **NOT STARTED** (current) | 0 (parallelizable) | `reports/phase-6-sound-status.md` |
-| 7 | Graphics polish & performance | NOT STARTED | 0, 2 (mostly) | create when started |
+| 6 | Sound overhaul | **DONE (verified)** | 0 (parallelizable) | `reports/phase-6-sound-status.md` |
+| 7 | Graphics polish & performance | **NOT STARTED** (current) | 0, 2 (mostly) | `reports/phase-7-graphics-status.md` |
 | 8 | Fixes & docs | NOT STARTED | 7 | create when started |
 
 Status vocabulary: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `DONE (verified)`.
@@ -64,14 +66,14 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 6 — Sound overhaul.** Replace `setInterval` music scheduling with lookahead Web Audio
-scheduling, add per-stage/boss track variations and stingers, expand the SFX synth (~20 sounds),
-crossfades, dynamic intensity layers, ducking, and a "Spy Hunter"-ish original bass ostinato.
+**Phase 7 — Graphics polish & performance.** `ADD`-blend glow on bullets/pickups, player
+wake/bubble trail, multi-color explosions + shockwave rings, damage vignette, optional CRT
+scanline overlay, combo meter, consistent UI typography/color system, and victory cinematic polish.
+Honor `reducedEffects` on mobile; keep textures generated once at boot and particle counts capped.
 
-- Changes: `MusicPlayer.js`, `SoundGenerator.js`, `AudioManager.js`, `config.js`, scenes
-- **First step: verify and clear the temporary dev mute** (`settings.muted = true`), otherwise all
-  sound work will appear broken
-- Full checklist + acceptance criteria: `reports/phase-6-sound-status.md`
+- Changes: `TextureGenerator.js`, `GameScene.js`, `HudScene.js`, `Fx.js`, `StageTheme.js`,
+  `OptionsScene.js`, scenes
+- Full checklist + acceptance criteria: `reports/phase-7-graphics-status.md`
 
 ## Change log
 
@@ -85,6 +87,7 @@ crossfades, dynamic intensity layers, ducking, and a "Spy Hunter"-ish original b
 | 2026-12-23 | **Phase 3 complete.** Rewrote `Enemy.js` as a config-driven behavior system; added 6 enemy types (Cilia Turret, Macrophage, Virus Swarm, Spermicide Drone, Friendly Cell, Weapon Pod) with procedural textures/animations; armor deflection, telegraphs, HP pips, death particles/shockwaves/score popups; split/burst/guaranteed-drop/hazard-trail death behaviors; civilian penalty, weapon-pod weapon grant, special spawns and behavior-specific formations; config-generated Instructions roster. `npm run build` clean; browser tests covered all 10 enemy types, armor, civilian/pod interactions, split/burst/trail, spawn-director specials, Instructions, and stage-clear/bonus/finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-4-powerups-status.md`. |
 | 2026-12-23 | **Phase 4 complete.** Added 8 powerups with procedural icons, instant/timed effect resolution, weighted drops, x2 scoring, magnet/homing/pierce/reflect/bullet-time effects, shockwave screen clear, 1-up, run-persistent weapon upgrades (single→triple→five-way) from the Supply Pod, config-generated stacked HUD bars, buff carry-over across stages/bonus rounds via continuous run-state sync, and generic character-special lookups. `npm run build` clean; browser tests covered all 13 powerups, weapon upgrade, five-way fire, carry-over, character specials, Instructions layout, and finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-5-boss-status.md`. |
 | 2026-12-23 | **Phase 5 complete.** Added `BOSSES` config + `Boss.js` (phases, telegraphed radial/sweep/aimed/adds/wall attacks, orbiting weak points, vulnerability windows), procedural boss textures/animations, mini-boss on Cilia Rapids and the Ovum Guardian on The Egg, boss-phase integration in `GameScene` (colliders, damage, defeat explosions), segmented HUD boss bar with phase indicator, and a fertilization cinematic (zoom, bursts, zygote pulse) before the rated finale. `npm run build` clean; browser tests covered boss textures/anims, HP bar/phases, weak points, defeat → cinematic → finale → victory, mini-boss → stage clear → bonus → next stage, all 5 characters, and stage-select entry, with zero console errors; mute stayed active. Created `reports/phase-6-sound-status.md`. |
+| 2026-12-24 | **Phase 6 complete.** Unmuted audio and restored default volumes; rewrote `SoundGenerator.js` with an offline synth helper (ADSR/filtered noise/layered tones) and 21 SFX; rewrote `MusicPlayer.js` with lookahead Web Audio scheduling, 3 gameplay variations + bonus/boss tracks, an original driving bass ostinato, dynamic intensity layers and crossfade support; added `AudioManager.setMusicIntensity()` + duck keys; assigned per-stage/boss `musicTrack` values; wired new SFX and `crossfadeTo` across scenes/entities. `npm run build` clean; browser tests verified 21 SFX, scheduler advance, track switching, gameplay/boss/bonus/victory tracks, intensity, ducking, `visibilitychange` suspend/resume, volume persistence across page loads, boss SFX events, and all earlier flows with zero console errors. Created `reports/phase-7-graphics-status.md`. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
@@ -100,8 +103,7 @@ crossfades, dynamic intensity layers, ducking, and a "Spy Hunter"-ish original b
 ## Blockers / open questions
 
 1. Five open product decisions (`PHASES.md` §14) — none block upcoming phases.
-2. Audio temporarily muted at user request (see top of file); Phase 6 must revisit.
-3. No other blockers.
+2. No other blockers (dev mute cleared in Phase 6).
 
 ## Known issues (baseline; fix in Phase 8 unless a phase touches the same code)
 
@@ -109,7 +111,7 @@ See `PHASES.md` §2 for the full baseline list. Fixed so far: `GameOverScene` re
 no persistence (Phase 0/1), `InstructionsScene` stage count (Phase 2), `HudScene` hardcoded powerup
 keys now harmless (Phase 0 config shapes); `InstructionsScene` enemy/powerup lists generated from
 config (Phase 3). Highlights remaining: bonus round runs before the final stage despite its comment;
-`setInterval` music scheduling jitter (Phase 6). Boss/finale delivered in Phase 5.
+`setInterval` music scheduling jitter (fixed in Phase 6). Boss/finale delivered in Phase 5.
 
 ## Baseline state
 
