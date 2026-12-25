@@ -17,6 +17,7 @@ Happy Sperm is a vertically-scrolling arcade shooter where you guide a determine
 - 10 enemy types, including armored turrets, splitting macrophages, civilians and weapon pods
 - HUD with score, timer, and stage info
 - Star ratings, saved best times, high scores, stage select, and an options screen
+- Additive glow, particle trails, CRT scanlines, damage vignette and a combo meter
 - Fully playable in any modern browser
 
 ## Getting Started
@@ -106,6 +107,7 @@ src/
     SoundGenerator.js   # Procedural SFX via Web Audio
     MusicPlayer.js      # Real-time chiptune synthesizer
     SaveManager.js      # localStorage: settings, records, unlocks
+    UiStyle.js          # Shared UI colors / fonts / text styles
     AudioManager.js     # Music/SFX buses, playback, volume & mute
     RunState.js         # Transient per-run state in the game registry
     Fx.js               # Shared visual feedback helpers

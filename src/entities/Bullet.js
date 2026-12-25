@@ -6,6 +6,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
 
     this.birth = 0;
     this.lifespan = 1500;
+    this.setBlendMode(Phaser.BlendModes.ADD); // glow halo (Phase 7)
 
     this.setActive(false);
     this.setVisible(false);

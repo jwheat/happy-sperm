@@ -5,6 +5,12 @@
 export class Fx {
   constructor(scene) {
     this.scene = scene;
+    this.reduced = !!scene.registry.get('save')?.getSetting('reducedEffects');
+  }
+
+  /** Scale particle counts down when reduced effects are enabled. */
+  count(value) {
+    return this.reduced ? Math.max(2, Math.ceil(value * 0.35)) : value;
   }
 
   floatingText(x, y, text, color = '#ffff88', fontSize = '14px') {
@@ -48,21 +54,55 @@ export class Fx {
 
   /** Colored particle burst; emitter is destroyed shortly afterwards. */
   burst(x, y, color = 0xffdd00, count = 12) {
+    const n = this.count(count);
     const emitter = this.scene.add.particles(0, 0, 'particle', {
       speed: { min: 50, max: 180 },
       lifespan: 400,
-      quantity: count,
+      quantity: n,
       scale: { start: 1, end: 0 },
       tint: color,
+      blendMode: 'ADD',
       emitting: false,
     });
-    emitter.emitParticleAt(x, y, count);
+    emitter.emitParticleAt(x, y, n);
     this.scene.time.delayedCall(500, () => emitter.destroy());
     return emitter;
   }
 
+  /** Two-color death explosion + shockwave ring. */
+  deathBurst(x, y, color = 0xffffff, count = 8) {
+    this.burst(x, y, color, count);
+    this.burst(x, y, 0xffffff, Math.max(2, Math.floor(count / 2)));
+    this.shockwave(x, y, color, 30, 260);
+  }
+
   starBurst(x, y, count = 16) {
     return this.burst(x, y, 0xffdd00, count);
+  }
+
+  /** Chromatic double-flash for taking damage. */
+  damageFlash() {
+    this.scene.cameras.main.flash(90, 255, 60, 60);
+    this.scene.time.delayedCall(90, () => {
+      if (this.scene.sys.isActive()) this.scene.cameras.main.flash(90, 60, 160, 255);
+    });
+  }
+
+  /** Short-lived ADD-blended glow sprite (used for cinematics). */
+  glow(x, y, color = 0xffffff, scale = 2, duration = 800) {
+    const image = this.scene.add.image(x, y, 'glow')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(color)
+      .setScale(scale)
+      .setDepth(5);
+    this.scene.tweens.add({
+      targets: image,
+      alpha: 0,
+      scale: scale * 1.5,
+      duration,
+      onComplete: () => image.destroy(),
+    });
+    return image;
   }
 
   flash(duration = 120, r = 255, g = 255, b = 255) {

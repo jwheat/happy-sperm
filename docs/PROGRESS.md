@@ -7,7 +7,7 @@
 
 ## Overall status
 
-**PHASES 0–6 COMPLETE — foundation, star ratings, 9 stages, enemies, powerups, boss finale, and the sound overhaul implemented and verified.**
+**PHASES 0–7 COMPLETE — foundation, star ratings, 9 stages, enemies, powerups, boss finale, sound overhaul, and graphics polish implemented and verified.**
 
 > **Audio restored in Phase 6:** the temporary dev mute (`settings.muted = true`, set at the user's
 > request during Phase 2) was cleared at the start of Phase 6. Audio is now unmuted with default
@@ -42,8 +42,12 @@
   noise, layered tones), lookahead Web Audio music scheduling, 3 gameplay track variations + bonus
   + boss tracks, dynamic intensity layers, crossfades, ducking, and new SFX wiring across
   scenes/entities. Details: `reports/phase-6-sound-status.md`.
-- Current phase: **Phase 7 — Graphics polish & performance**
-- Next action: execute Phase 7 from `PHASES.md` §11 and `reports/phase-7-graphics-status.md`.
+- Phase 7 delivered: additive bullet/pickup glow, player bubble trail, two-color death explosions,
+  damage vignette + chromatic flash, CRT scanline overlay, combo meter, shared `UiStyle` constants,
+  and victory cinematic/egg glow polish — all gated by `reducedEffects` with capped particle counts.
+  Details: `reports/phase-7-graphics-status.md`.
+- Current phase: **Phase 8 — Fixes & docs** (final phase)
+- Next action: execute Phase 8 from `PHASES.md` §12 and `reports/phase-8-fixes-status.md`.
 - Blocker: none.
 
 ## Phase table
@@ -57,8 +61,8 @@
 | 4 | Powerups | **DONE (verified)** | 2 | `reports/phase-4-powerups-status.md` |
 | 5 | Boss & fertilization finale | **DONE (verified)** | 3, 4 | `reports/phase-5-boss-status.md` |
 | 6 | Sound overhaul | **DONE (verified)** | 0 (parallelizable) | `reports/phase-6-sound-status.md` |
-| 7 | Graphics polish & performance | **NOT STARTED** (current) | 0, 2 (mostly) | `reports/phase-7-graphics-status.md` |
-| 8 | Fixes & docs | NOT STARTED | 7 | create when started |
+| 7 | Graphics polish & performance | **DONE (verified)** | 0, 2 (mostly) | `reports/phase-7-graphics-status.md` |
+| 8 | Fixes & docs | **NOT STARTED** (current) | 7 | `reports/phase-8-fixes-status.md` |
 
 Status vocabulary: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `DONE (verified)`.
 `DONE` requires `npm run build` + a manual playthrough, plus the phase report's acceptance
@@ -66,14 +70,15 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 7 — Graphics polish & performance.** `ADD`-blend glow on bullets/pickups, player
-wake/bubble trail, multi-color explosions + shockwave rings, damage vignette, optional CRT
-scanline overlay, combo meter, consistent UI typography/color system, and victory cinematic polish.
-Honor `reducedEffects` on mobile; keep textures generated once at boot and particle counts capped.
+**Phase 8 — Fixes & docs (final phase).** Fix remaining baseline bugs (bonus round before final
+stage despite its comment, `BONUS_SCORE_MULTIPLIER` unused, `SCORE_ENERGY` duplication,
+`POWERUP_CONFIG_KEYS` leftovers, etc.), finish config-generated Instructions content, update
+`README.md` project structure/features, and run a final `npm run build` + `npm run package` smoke
+test.
 
-- Changes: `TextureGenerator.js`, `GameScene.js`, `HudScene.js`, `Fx.js`, `StageTheme.js`,
-  `OptionsScene.js`, scenes
-- Full checklist + acceptance criteria: `reports/phase-7-graphics-status.md`
+- Changes: `config.js`, `StageClearScene.js`, `BonusRoundScene.js`, `HudScene.js`,
+  `InstructionsScene.js`, `README.md`, `docs/`
+- Full checklist + acceptance criteria: `reports/phase-8-fixes-status.md`
 
 ## Change log
 
@@ -88,6 +93,7 @@ Honor `reducedEffects` on mobile; keep textures generated once at boot and parti
 | 2026-12-23 | **Phase 4 complete.** Added 8 powerups with procedural icons, instant/timed effect resolution, weighted drops, x2 scoring, magnet/homing/pierce/reflect/bullet-time effects, shockwave screen clear, 1-up, run-persistent weapon upgrades (single→triple→five-way) from the Supply Pod, config-generated stacked HUD bars, buff carry-over across stages/bonus rounds via continuous run-state sync, and generic character-special lookups. `npm run build` clean; browser tests covered all 13 powerups, weapon upgrade, five-way fire, carry-over, character specials, Instructions layout, and finale/victory flows with zero console errors; mute stayed active. Created `reports/phase-5-boss-status.md`. |
 | 2026-12-23 | **Phase 5 complete.** Added `BOSSES` config + `Boss.js` (phases, telegraphed radial/sweep/aimed/adds/wall attacks, orbiting weak points, vulnerability windows), procedural boss textures/animations, mini-boss on Cilia Rapids and the Ovum Guardian on The Egg, boss-phase integration in `GameScene` (colliders, damage, defeat explosions), segmented HUD boss bar with phase indicator, and a fertilization cinematic (zoom, bursts, zygote pulse) before the rated finale. `npm run build` clean; browser tests covered boss textures/anims, HP bar/phases, weak points, defeat → cinematic → finale → victory, mini-boss → stage clear → bonus → next stage, all 5 characters, and stage-select entry, with zero console errors; mute stayed active. Created `reports/phase-6-sound-status.md`. |
 | 2026-12-24 | **Phase 6 complete.** Unmuted audio and restored default volumes; rewrote `SoundGenerator.js` with an offline synth helper (ADSR/filtered noise/layered tones) and 21 SFX; rewrote `MusicPlayer.js` with lookahead Web Audio scheduling, 3 gameplay variations + bonus/boss tracks, an original driving bass ostinato, dynamic intensity layers and crossfade support; added `AudioManager.setMusicIntensity()` + duck keys; assigned per-stage/boss `musicTrack` values; wired new SFX and `crossfadeTo` across scenes/entities. `npm run build` clean; browser tests verified 21 SFX, scheduler advance, track switching, gameplay/boss/bonus/victory tracks, intensity, ducking, `visibilitychange` suspend/resume, volume persistence across page loads, boss SFX events, and all earlier flows with zero console errors. Created `reports/phase-7-graphics-status.md`. |
+| 2026-12-24 | **Phase 7 complete.** Added `glow`/`bubble`/`scanline`/`vignette` textures, additive bullet halos and collectible halo sprites, player wake particle trail, `Fx.deathBurst`/`damageFlash`/`glow`/`count()` with reduced-effects scaling, damage vignette + chromatic flash, CRT scanlines, combo meter (2.5s decay, HUD text/bar), `UiStyle.js` shared colors/fonts, and victory cinematic + egg glow polish. All effects honor `reducedEffects`; textures generated once at boot. `npm run build` clean; browser tests verified effects-on/off differences, combo/damage feedback, reduced-effects particle caps, and mini-boss → clear → bonus → final boss → finale → victory flows with zero console errors; audio stayed unmuted. Created `reports/phase-8-fixes-status.md`. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 

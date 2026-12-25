@@ -1,5 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
 import { evaluateStage, starString, nextStarText } from '../utils/Rating.js';
+import { UI, headerStyle } from '../utils/UiStyle.js';
 
 // Powerup bars are generated from POWERUP_TYPES (Phase 4).
 const POWERUP_DEFS = Object.values(POWERUP_TYPES).filter((p) => p.category === 'timed');
@@ -89,6 +90,12 @@ export class HudScene extends Phaser.Scene {
     this.bossText = this.add.text(GAME_WIDTH / 2, 88, '', {
       fontSize: '11px', fontFamily: 'Bungee', color: '#ff8888',
     }).setOrigin(0.5).setAlpha(0);
+
+    // Combo meter
+    this.comboText = this.add.text(GAME_WIDTH - 10, 78, '', {
+      ...headerStyle(12, UI.colors.orange),
+    }).setOrigin(1, 0).setAlpha(0);
+    this.comboBar = this.add.graphics();
 
     // Live star-rating progress
     this.starText = this.add.text(GAME_WIDTH - 10, 44, '', {
@@ -212,6 +219,21 @@ export class HudScene extends Phaser.Scene {
       this.bossText.setAlpha(0);
     };
 
+    this.onComboChanged = (combo) => {
+      if (combo > 1) {
+        this.comboText.setText(`COMBO x${combo}`).setAlpha(1);
+        this.comboBar.clear();
+        this.comboBar.fillStyle(0x333333, 0.7);
+        this.comboBar.fillRect(GAME_WIDTH - 110, 96, 100, 5);
+        this.comboBar.fillStyle(0xffaa33, 0.95);
+        this.comboBar.fillRect(GAME_WIDTH - 110, 96, Math.min(100, combo * 10), 5);
+      } else {
+        this.comboText.setAlpha(0);
+        this.comboBar.clear();
+      }
+    };
+    gs.events.on('comboChanged', this.onComboChanged);
+
     gs.events.on('bossStart', this.onBossStart);
     gs.events.on('bossHpChanged', this.onBossHpChanged);
     gs.events.on('bossPhaseChanged', this.onBossPhaseChanged);
@@ -226,6 +248,7 @@ export class HudScene extends Phaser.Scene {
       gs.events.off('powerupChanged', this.onPowerupChanged);
       gs.events.off('timerChanged', this.onTimerChanged);
       gs.events.off('zoneChanged', this.onZoneChanged);
+      gs.events.off('comboChanged', this.onComboChanged);
       gs.events.off('bossStart', this.onBossStart);
       gs.events.off('bossHpChanged', this.onBossHpChanged);
       gs.events.off('bossPhaseChanged', this.onBossPhaseChanged);

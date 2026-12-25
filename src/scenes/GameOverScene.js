@@ -1,5 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
 import { startRun } from '../utils/RunState.js';
+import { UI, headerStyle } from '../utils/UiStyle.js';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -31,12 +32,17 @@ export class GameOverScene extends Phaser.Scene {
     const totalStars = save ? save.getTotalStars() : 0;
 
     if (this.win) {
-      this.add.text(GAME_WIDTH / 2, 140, 'FERTILIZED!', {
-        fontSize: '42px',
-        fontFamily: 'monospace',
-        color: '#ffff44',
-        fontStyle: 'bold',
-      }).setOrigin(0.5);
+      this.add.text(GAME_WIDTH / 2, 140, 'FERTILIZED!',
+        { ...headerStyle(42, UI.colors.gold), fontStyle: 'bold' }
+      ).setOrigin(0.5);
+
+      // Additive glow behind the egg
+      const eggGlow = this.add.image(GAME_WIDTH / 2, 310, 'glow')
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(0xffffaa)
+        .setScale(5)
+        .setAlpha(0.55);
+      this.tweens.add({ targets: eggGlow, alpha: 0.32, scale: 5.6, duration: 1000, yoyo: true, repeat: -1 });
 
       this.add.text(GAME_WIDTH / 2, 200, 'You made it to the egg!', {
         fontSize: '16px',

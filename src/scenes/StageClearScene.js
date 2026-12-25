@@ -2,6 +2,7 @@ import { GAME_WIDTH, GAME_HEIGHT, STAGES } from '../config.js';
 import { patchRunState } from '../utils/RunState.js';
 import { evaluateStage, nextStarText } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
+import { UI, headerStyle } from '../utils/UiStyle.js';
 
 export class StageClearScene extends Phaser.Scene {
   constructor() {
@@ -32,11 +33,9 @@ export class StageClearScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1a0a2e);
 
     // Title
-    this.add.text(GAME_WIDTH / 2, 52, this.finale ? 'FERTILIZED!' : clearedStage.name, {
-      fontSize: this.finale ? '34px' : '28px',
-      fontFamily: 'Bungee',
-      color: this.finale ? '#ffff44' : '#44ff44',
-    }).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 52, this.finale ? 'FERTILIZED!' : clearedStage.name,
+      headerStyle(this.finale ? 34 : 28, this.finale ? UI.colors.gold : UI.colors.green)
+    ).setOrigin(0.5);
 
     this.add.text(GAME_WIDTH / 2, 90, this.finale ? 'THE EGG IS YOURS!' : 'CLEARED!', {
       fontSize: '18px',

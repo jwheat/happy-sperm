@@ -62,6 +62,8 @@ export class GameScene extends Phaser.Scene {
     this.bossCfg = null;
     this.bossPhase = false;
     this.bossDefeated = false;
+    this.combo = 0;
+    this.comboTimer = 0;
 
     // Keep the shared run state in sync with the scene payload that won.
     patchRunState(this, {
@@ -120,6 +122,29 @@ export class GameScene extends Phaser.Scene {
     // Player (restore buffs carried over from the previous stage/bonus round)
     this.player = new Player(this, GAME_WIDTH / 2, GAME_HEIGHT - 80, this.characterId);
     this.player.restorePowerups(getRunState(this).powerups || {});
+
+    // Phase 7 overlays and player wake
+    this.reducedEffects = !!this.save.getSetting('reducedEffects');
+    this.vignette = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'vignette')
+      .setDepth(50).setTint(0x000000).setAlpha(0.35);
+    this.damageVignette = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'vignette')
+      .setDepth(51).setTint(0xff0000).setAlpha(0);
+    this.scanlines = null;
+    this.trailEmitter = null;
+    if (!this.reducedEffects) {
+      this.scanlines = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'scanline')
+        .setOrigin(0, 0).setDepth(49).setAlpha(0.25);
+      this.trailEmitter = this.add.particles(0, 0, 'bubble', {
+        speed: { min: 8, max: 35 },
+        lifespan: 550,
+        frequency: 90,
+        quantity: 1,
+        scale: { start: 0.7, end: 0.1 },
+        alpha: { start: 0.55, end: 0 },
+        blendMode: 'ADD',
+      }).setDepth(2);
+      this.trailEmitter.startFollow(this.player, 0, 18);
+    }
 
     // Touch controls (only visible on touch devices)
     this.touchControls = new TouchControls(this);
@@ -379,6 +404,15 @@ export class GameScene extends Phaser.Scene {
     this.debrisClouds.getChildren().forEach((cloud) => {
       if (cloud.active) cloud.update(entityScroll);
     });
+
+    // Combo decay
+    if (this.comboTimer > 0) {
+      this.comboTimer -= delta;
+      if (this.comboTimer <= 0 && this.combo > 0) {
+        this.combo = 0;
+        this.events.emit('comboChanged', 0);
+      }
+    }
 
     // Boss update
     if (this.boss && this.boss.active) {
@@ -661,6 +695,7 @@ export class GameScene extends Phaser.Scene {
   startFertilization() {
     this.events.emit('showMessage', 'THE EGG IS YOURS!');
     const egg = this.add.image(GAME_WIDTH / 2, 220, 'egg').setScale(0.5).setDepth(6);
+    this.fx.glow(GAME_WIDTH / 2, 220, 0xffffaa, 3, 1400);
     this.tweens.add({ targets: egg, scaleX: 2, scaleY: 2, duration: 800, ease: 'Back.easeOut' });
     this.cameras.main.zoomTo(1.12, 800);
 
@@ -668,6 +703,7 @@ export class GameScene extends Phaser.Scene {
       this.fx.burst(GAME_WIDTH / 2, 220, 0xffffcc, 30);
       this.fx.starBurst(GAME_WIDTH / 2, 220, 20);
       this.fx.shockwave(GAME_WIDTH / 2, 220, 0xffffcc, 120, 500);
+      this.fx.glow(GAME_WIDTH / 2, 220, 0xffffff, 5, 700);
       this.cameras.main.flash(400, 255, 255, 220);
       this.audio.playSfx('sfxPowerup', { volume: 0.6 });
       this.events.emit('showMessage', 'FERTILIZED!');
@@ -677,6 +713,7 @@ export class GameScene extends Phaser.Scene {
       // Zygote pulse / heartbeat
       this.tweens.add({ targets: egg, scaleX: 1.7, scaleY: 1.7, duration: 350, yoyo: true, repeat: 1 });
       this.audio.playSfx('sfxStar', { volume: 0.5, rate: 0.8 });
+      this.time.delayedCall(400, () => this.audio.playSfx('sfxStar', { volume: 0.4, rate: 0.7 }));
       this.cameras.main.zoomTo(1, 400);
     });
 
@@ -889,19 +926,30 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Centralized kill: feedback, score, drops, onDeath behaviors, pooling. */
+  /** Combo meter: consecutive kills within 2.5s (display only). */
+  registerKill() {
+    this.combo++;
+    this.comboTimer = 2500;
+    this.events.emit('comboChanged', this.combo);
+    if (this.combo > 1 && this.combo % 5 === 0) {
+      this.audio.playSfx('sfxCombo', { volume: 0.35 });
+      this.events.emit('showMessage', `${this.combo} COMBO!`);
+    }
+  }
+
   killEnemy(enemy, points = null) {
     const value = points ?? enemy.scoreValue;
     const color = enemy.config.color || 0xffffff;
 
-    // Death animation: particles, colored burst, shockwave
+    // Death animation: particles, two-color burst, shockwave
     this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
-    this.fx.burst(enemy.x, enemy.y, color, 8);
-    this.fx.shockwave(enemy.x, enemy.y, color, 30, 260);
+    this.fx.deathBurst(enemy.x, enemy.y, color, 8);
     this.audio.playSfx('sfxExplosion', { volume: 0.4 });
 
     this.addScore(value);
     this.fx.floatingText(enemy.x, enemy.y - 12, `+${value}`);
     this.stageStats.enemiesKilled++;
+    this.registerKill();
 
     this.spawnPowerupDrop(enemy.x, enemy.y, enemy.config.onDeath === 'guaranteedDrop');
     this.handleEnemyOnDeath(enemy);
@@ -1087,6 +1135,14 @@ export class GameScene extends Phaser.Scene {
   playerHit() {
     this.explosionEmitter.emitParticleAt(this.player.x, this.player.y);
     this.audio.playSfx('sfxHit', { volume: 0.5 });
+    // Damage vignette + chromatic flash
+    this.fx.damageFlash();
+    this.tweens.killTweensOf(this.damageVignette);
+    this.damageVignette.setAlpha(0.55);
+    this.tweens.add({ targets: this.damageVignette, alpha: 0, duration: 450, ease: 'Power2' });
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.events.emit('comboChanged', 0);
     this.player.die();
     this.lives--;
     this.stageStats.hitsTaken++;

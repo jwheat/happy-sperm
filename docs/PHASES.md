@@ -30,6 +30,7 @@ src/
   utils/    TextureGenerator, SoundGenerator, MusicPlayer,
             SaveManager, AudioManager, RunState, Fx, StageTheme, SpawnDirector  (Phase 0)
             Rating                                                            (Phase 1)
+            UiStyle                                                           (Phase 7)
   ui/       TouchControls
   images/   (3 PNG sprite sheets)
 docs/       PHASES.md, PROGRESS.md, reports/       (handoff docs)
@@ -284,6 +285,10 @@ suspended by tab blur (`visibilitychange` handler in `main.js` must keep working
   capped; avoid per-frame `Graphics.clear()` redraws where tileSprites suffice.
 
 **Acceptance:** stable frame rate on desktop and mobile touch, `reduced-effects` toggle visibly works.
+
+**Phase 7 delivered:** additive glow textures/halos, player bubble trail, `Fx.deathBurst`/
+`damageFlash`/`glow`/`count()`, damage vignette + chromatic flash, CRT scanlines, combo meter,
+`UiStyle.js`, and victory cinematic/egg glow polish — all gated by `reducedEffects`.
 
 ## 12. Phase 8 — Fixes & docs
 

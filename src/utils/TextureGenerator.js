@@ -333,12 +333,14 @@ export function generateTextures(scene) {
   drawSpermTail(g, 16, 23, 0, 0xccccff, 0.9, 8, 4, 6);
   g.generateTexture('player', 32, 56);
 
-  // --- Player bullet ---
+  // --- Player bullet (soft halo for ADD-blend glow) ---
   g.clear();
-  g.fillStyle(0xffffff, 1);
+  g.fillStyle(0x88bbff, 0.3);
   g.fillCircle(4, 4, 4);
-  g.fillStyle(0xeeeeff, 0.6);
-  g.fillCircle(4, 4, 2);
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(4, 4, 2.5);
+  g.fillStyle(0xeeeeff, 0.8);
+  g.fillCircle(4, 4, 1.5);
   g.generateTexture('playerBullet', 8, 8);
 
   // --- Enemy: White blood cell (static) ---
@@ -391,10 +393,12 @@ export function generateTextures(scene) {
   g.fillCircle(20, 20, 10);
   g.generateTexture('mucusBlob', 40, 40);
 
-  // --- Enemy bullet ---
+  // --- Enemy bullet (soft halo for ADD-blend glow) ---
   g.clear();
-  g.fillStyle(0x88cc66, 1);
+  g.fillStyle(0x88cc66, 0.3);
   g.fillCircle(3, 3, 3);
+  g.fillStyle(0xaaff88, 1);
+  g.fillCircle(3, 3, 1.8);
   g.generateTexture('enemyBullet', 6, 6);
 
   // --- Collectible: Energy ---
@@ -607,6 +611,38 @@ export function generateTextures(scene) {
   g.fillStyle(0xffffff, 1);
   g.fillCircle(3, 3, 3);
   g.generateTexture('particle', 6, 6);
+
+  // --- Phase 7 glow, bubble, scanline and vignette textures ---
+  // Radial glow (white, tintable, used with ADD blending)
+  g.clear();
+  for (let i = 10; i >= 1; i--) {
+    g.fillStyle(0xffffff, 0.055);
+    g.fillCircle(16, 16, i * 1.6);
+  }
+  g.generateTexture('glow', 32, 32);
+
+  // Bubble for the player's wake trail
+  g.clear();
+  g.fillStyle(0xffffff, 0.25);
+  g.fillCircle(8, 8, 5);
+  g.lineStyle(1, 0xffffff, 0.8);
+  g.strokeCircle(8, 8, 5);
+  g.generateTexture('bubble', 16, 16);
+
+  // CRT scanline tile (subtle dark horizontal line)
+  g.clear();
+  g.fillStyle(0x000000, 0.22);
+  g.fillRect(0, 2, 4, 1);
+  g.generateTexture('scanline', 4, 4);
+
+  // White-ring vignette (tinted black normally, red on damage)
+  g.clear();
+  for (let i = 0; i < 28; i++) {
+    const t = i / 27;
+    g.lineStyle(10, 0xffffff, 0.012 + t * 0.02);
+    g.strokeEllipse(240, 360, 480 - i * 8, 720 - i * 12);
+  }
+  g.generateTexture('vignette', 480, 720);
 
   // --- Rating stars ---
   g.clear();
