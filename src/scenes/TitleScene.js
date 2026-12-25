@@ -243,8 +243,10 @@ export class TitleScene extends Phaser.Scene {
 
     // Divider line (drawn in updateCard)
 
+    // Card content sits below the floating sprite, which ends at about
+    // -cardH / 2 + 227 (130 + the float, plus half of the 233px frame at 0.75 scale).
     // Special ability
-    this.charSpecial = this.add.text(0, -cardH / 2 + 175, '', {
+    this.charSpecial = this.add.text(0, -cardH / 2 + 252, '', {
       fontSize: '15px',
       fontFamily: 'Bungee',
       color: '#88ffaa',
@@ -252,7 +254,7 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.charSpecial);
 
     // Description
-    this.charDesc = this.add.text(0, -cardH / 2 + 200, '', {
+    this.charDesc = this.add.text(0, -cardH / 2 + 276, '', {
       fontSize: '12px',
       fontFamily: 'monospace',
       color: '#cccccc',
@@ -262,7 +264,7 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.charDesc);
 
     // Stat bars area
-    const statsLocalY = -cardH / 2 + 235;
+    const statsLocalY = -cardH / 2 + 302;
     this.statsLocalY = statsLocalY;
     const statLabels = ['Speed', 'Acceleration', 'Health', 'Fire Power', 'Special'];
     const statKeys = ['speed', 'accel', 'health', 'firepower', 'special'];
@@ -281,7 +283,7 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.statBarGraphics);
 
     // Quote attribution
-    this.charQuoteAttribution = this.add.text(-cardW / 2 + 25, statsLocalY + 5 * 24 + 15, 'Sir Swimsworth says:', {
+    this.charQuoteAttribution = this.add.text(-cardW / 2 + 25, statsLocalY + 5 * 24 + 8, 'Sir Swimsworth says:', {
       fontSize: '11px',
       fontFamily: 'monospace',
       fontStyle: 'bold',
@@ -290,7 +292,7 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.charQuoteAttribution);
 
     // Quote
-    this.charQuote = this.add.text(0, statsLocalY + 5 * 24 + 42, '', {
+    this.charQuote = this.add.text(0, statsLocalY + 5 * 24 + 30, '', {
       fontSize: '13px',
       fontFamily: 'monospace',
       fontStyle: 'italic',
@@ -327,7 +329,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Divider line under sprite
     this.cardBorder.lineStyle(1, ribbonColor, 0.4);
-    this.cardBorder.lineBetween(-w / 2 + 20, -h / 2 + 160, w / 2 - 20, -h / 2 + 160);
+    this.cardBorder.lineBetween(-w / 2 + 20, -h / 2 + 240, w / 2 - 20, -h / 2 + 240);
 
     // Update name styling
     this.charName.setColor(ribbonCSS);
