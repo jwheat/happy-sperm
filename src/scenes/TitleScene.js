@@ -317,6 +317,11 @@ export class TitleScene extends Phaser.Scene {
     this.cardBg.fillStyle(0x0a0a1e, 0.85);
     this.cardBg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
 
+    // Everything above the divider (the card's top half) is solid black so the
+    // bouncing character's black sprite frame blends into a full black backdrop
+    this.cardBg.fillStyle(0x000000, 1);
+    this.cardBg.fillRoundedRect(-w / 2, -h / 2, w, h / 2, { tl: 12, tr: 12, bl: 0, br: 0 });
+
     // Card border in character color
     this.cardBorder.clear();
     this.cardBorder.lineStyle(3, ribbonColor, 0.8);
