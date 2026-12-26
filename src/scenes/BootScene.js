@@ -11,11 +11,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    // Character selector spritesheet: 4 columns x 5 rows
-    // 320px wide, 233px tall per frame
+    // Character selector spritesheet: 4 columns x 5 rows (1280 x 1115)
+    // 320px wide, 223px tall per frame — 20 frames, one row per character.
     this.load.spritesheet('characterSheet', characterSheet, {
       frameWidth: 320,
-      frameHeight: 233,
+      frameHeight: 223,
       spacing: 0,
     });
 

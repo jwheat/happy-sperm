@@ -228,13 +228,17 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.charIcon);
 
     // Character sprite (from spritesheet)
-    this.charSprite = this.add.sprite(0, -cardH / 2 + 130, 'characterSheet', 0).setScale(.75);
+    this.charSprite = this.add.sprite(0, -cardH / 2 + 142, 'characterSheet', 0).setScale(.75);
     this.card.add(this.charSprite);
+
+    // Keep the header icon above the floating portrait's black frame (containers
+    // render in list order, so setDepth() on children has no effect here).
+    this.card.bringToTop(this.charIcon);
 
     // Float the sprite (local y within container)
     this.tweens.add({
       targets: this.charSprite,
-      y: -cardH / 2 + 140,
+      y: -cardH / 2 + 152,
       duration: 1500,
       yoyo: true,
       repeat: -1,
@@ -244,7 +248,7 @@ export class TitleScene extends Phaser.Scene {
     // Divider line (drawn in updateCard)
 
     // Card content sits below the floating sprite, which ends at about
-    // -cardH / 2 + 227 (130 + the float, plus half of the 233px frame at 0.75 scale).
+    // -cardH / 2 + 236 (142 + the float, plus half of the 223px frame at 0.75 scale).
     // Special ability
     this.charSpecial = this.add.text(0, -cardH / 2 + 252, '', {
       fontSize: '15px',
