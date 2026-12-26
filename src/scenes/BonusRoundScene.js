@@ -24,7 +24,12 @@ import { Player } from '../entities/Player.js';
 import { Bullet } from '../entities/Bullet.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
-import { createPillButton } from '../utils/UiControls.js';
+import { createPillButton, drawPanel } from '../utils/UiControls.js';
+import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
+import { mixColor } from '../utils/StageTheme.js';
+
+const CX = GAME_WIDTH / 2;
+const HUD_H = 54;
 
 export class BonusRoundScene extends Phaser.Scene {
   constructor() {
@@ -48,20 +53,18 @@ export class BonusRoundScene extends Phaser.Scene {
     const stageIndex = Math.max(0, this.nextStage - 1);
     const stage = STAGES[stageIndex] || STAGES[0];
 
-    // Background
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x0a0a1e);
+    // --- Themed backdrop (same visual language as gameplay stages) ---
+    this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, stage.backgroundTile || 'bgTile')
+      .setOrigin(0, 0).setDepth(-2);
+    this.motes = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'motes')
+      .setOrigin(0, 0).setDepth(-1).setAlpha(0.22).setTint(stage.color);
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0c0618, 0.32)
+      .setOrigin(0, 0).setDepth(-1.5);
 
-    // Scrolling stars
-    this.bgGraphics = this.add.graphics().setDepth(-1);
-    this.bgStars = [];
-    for (let i = 0; i < 40; i++) {
-      this.bgStars.push({
-        x: Phaser.Math.Between(0, GAME_WIDTH),
-        y: Phaser.Math.Between(0, GAME_HEIGHT),
-        size: Phaser.Math.Between(1, 2),
-        speed: Phaser.Math.Between(20, 60),
-      });
-    }
+    // Muted wall body + accent rim (matches StageTheme)
+    this.wallFill = mixColor(stage.color, stage.bgColor, 0.72);
+    this.wallDeep = mixColor(stage.bgColor, 0x000000, 0.35);
+    this.wallRim = stage.color;
 
     // Player (carry buffs through the bonus round)
     this.player = new Player(this, GAME_WIDTH / 2, GAME_HEIGHT - 80, this.characterId);
@@ -102,7 +105,7 @@ export class BonusRoundScene extends Phaser.Scene {
     // Generate waves — each wave has wall rects, turret sprites, and a gate
     this.waves = [];
     for (let i = 0; i < BONUS_WAVE_COUNT; i++) {
-      this.generateWave(i, stage.color);
+      this.generateWave(i);
     }
 
     // Wall graphics overlay
@@ -114,35 +117,11 @@ export class BonusRoundScene extends Phaser.Scene {
       this.onPlayerHit, null, this
     );
 
-    // HUD
-    this.add.rectangle(0, 0, GAME_WIDTH, 32, 0x000000, 0.5).setOrigin(0, 0).setDepth(10);
+    // --- HUD (matches gameplay HUD bar height/typography) ---
+    this.buildHud();
 
-    this.headerText = this.add.text(GAME_WIDTH / 2, 8, 'BONUS ROUND', {
-      fontSize: '16px',
-      fontFamily: 'Bungee',
-      color: '#ffdd44',
-    }).setOrigin(0.5, 0).setDepth(10);
-
-    this.tweens.add({
-      targets: this.headerText,
-      alpha: 0.4,
-      duration: 400,
-      yoyo: true,
-      repeat: 3,
-      onComplete: () => { this.headerText.setAlpha(1); },
-    });
-
-    this.bonusScoreText = this.add.text(10, 8, '0', {
-      fontSize: '14px',
-      fontFamily: 'Audiowide',
-      color: '#ffffff',
-    }).setDepth(10);
-
-    this.add.text(GAME_WIDTH - 10, 8, `x${BONUS_SCORE_MULTIPLIER}`, {
-      fontSize: '14px',
-      fontFamily: 'Bungee',
-      color: '#ff4444',
-    }).setOrigin(1, 0).setDepth(10);
+    // Intro beat
+    this.showIntroBanner();
 
     // Input
     this.skipScene = () => {
@@ -151,9 +130,9 @@ export class BonusRoundScene extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown-ESC', this.skipScene, this);
     createPillButton(this, {
-      x: GAME_WIDTH / 2, y: GAME_HEIGHT - 24,
-      label: 'CONTINUE', icon: 'close', width: 124, height: 34, fontSize: 13,
-      onPress: this.skipScene,
+      x: GAME_WIDTH - 58, y: 84, label: 'SKIP', icon: 'close',
+      width: 88, height: 34, variant: 'secondary', accent: UI.colors.cyan,
+      fontSize: 12, onPress: this.skipScene, depth: 10,
     });
 
     this.events.once('shutdown', () => {
@@ -167,16 +146,75 @@ export class BonusRoundScene extends Phaser.Scene {
     this.audio.crossfadeTo('bonus', 400);
   }
 
-  generateWave(index, wallColor) {
+  // --- HUD / intro overlay ---------------------------------------------
+
+  buildHud() {
+    const bar = this.add.graphics().setDepth(9);
+    bar.fillStyle(UI.hex.bgDeep, 0.92);
+    bar.fillRect(0, 0, GAME_WIDTH, HUD_H);
+    bar.fillStyle(UI.hex.bgDeep, 0.55);
+    bar.fillRect(0, HUD_H, GAME_WIDTH, 6);
+    bar.fillStyle(UI.hex.bgDeep, 0.26);
+    bar.fillRect(0, HUD_H + 6, GAME_WIDTH, 6);
+    bar.fillStyle(0xffffff, 0.10);
+    bar.fillRect(0, HUD_H - 1, GAME_WIDTH, 1);
+
+    // Left: bonus score
+    this.bonusScoreText = this.add.text(12, 5, '0', valueStyle(20, UI.colors.white))
+      .setDepth(10);
+    this.add.text(12, 32, 'BONUS SCORE', bodyStyle(12, UI.colors.muted))
+      .setDepth(10);
+
+    // Center: title
+    this.add.text(CX, 4, 'BONUS ROUND', headerStyle(14, UI.colors.gold))
+      .setOrigin(0.5, 0).setDepth(10);
+    this.add.text(CX, 26, 'DOUBLE SCORE', headerStyle(12, UI.colors.green))
+      .setOrigin(0.5, 0).setDepth(10);
+
+    // Right: multiplier
+    this.add.text(GAME_WIDTH - 12, 5, `×${BONUS_SCORE_MULTIPLIER}`,
+      valueStyle(20, UI.colors.gold)).setOrigin(1, 0).setDepth(10);
+    this.add.text(GAME_WIDTH - 12, 32, 'SCORE MULT', bodyStyle(12, UI.colors.muted))
+      .setOrigin(1, 0).setDepth(10);
+  }
+
+  showIntroBanner() {
+    const banner = this.add.container(CX, 208).setDepth(12).setAlpha(0);
+    const w = 300;
+    const h = 66;
+    const g = this.add.graphics();
+    drawPanel(g, {
+      x: -w / 2, y: -h / 2, w, h, radius: 12,
+      fill: UI.hex.bgDeep, fillAlpha: 0.86,
+      stroke: UI.hex.gold, strokeAlpha: 0.45, highlight: true,
+    });
+    const title = this.add.text(0, -12, 'DOUBLE SCORE!', headerStyle(18, UI.colors.gold))
+      .setOrigin(0.5);
+    const sub = this.add.text(0, 13, 'Shoot the turrets  •  don\'t get hit', bodyStyle(13, UI.colors.secondary))
+      .setOrigin(0.5);
+    banner.add([g, title, sub]);
+
+    this.tweens.add({
+      targets: banner,
+      alpha: 1,
+      y: 200,
+      duration: 200,
+      hold: 1400,
+      yoyo: true,
+      onComplete: () => banner.destroy(true),
+    });
+  }
+
+  generateWave(index) {
     const gateWidth = Phaser.Math.Between(BONUS_GATE_MIN_WIDTH, BONUS_GATE_MAX_WIDTH);
     const gateX = Phaser.Math.Between(60, GAME_WIDTH - 60 - gateWidth);
-    const startY = -(index + 1) * BONUS_WAVE_SPACING;
+    // The first wave is already entering the screen so the round never opens empty.
+    const startY = index === 0 ? 84 : -index * BONUS_WAVE_SPACING;
 
     const wave = {
       y: startY,
       gateX,
       gateWidth,
-      wallColor,
       cleared: false,
       turrets: [],
       // Wall collision rects — created as dynamic, immovable bodies
@@ -249,6 +287,11 @@ export class BonusRoundScene extends Phaser.Scene {
 
   update(time, delta) {
     if (this.bonusOver) return;
+    const dt = delta / 1000;
+
+    // Scroll backdrop
+    this.bg.tilePositionY -= BONUS_SCROLL_SPEED * 0.5 * dt;
+    this.motes.tilePositionY -= BONUS_SCROLL_SPEED * 1.2 * dt;
 
     // Keep carried-over buffs fresh in run state
     this.powerupSyncTimer += delta;
@@ -256,18 +299,6 @@ export class BonusRoundScene extends Phaser.Scene {
       this.powerupSyncTimer = 0;
       if (this.player) patchRunState(this, { powerups: this.player.serializePowerups() });
     }
-
-    // Scrolling stars
-    this.bgGraphics.clear();
-    this.bgGraphics.fillStyle(0x444466, 0.6);
-    this.bgStars.forEach((star) => {
-      star.y += star.speed * (delta / 1000);
-      if (star.y > GAME_HEIGHT) {
-        star.y = -2;
-        star.x = Phaser.Math.Between(0, GAME_WIDTH);
-      }
-      this.bgGraphics.fillRect(star.x, star.y, star.size, star.size);
-    });
 
     // Player input
     this.player.handleInput(time, this.playerBullets);
@@ -283,7 +314,7 @@ export class BonusRoundScene extends Phaser.Scene {
     let allCleared = true;
 
     this.waves.forEach((wave) => {
-      wave.y += BONUS_SCROLL_SPEED * (delta / 1000);
+      wave.y += BONUS_SCROLL_SPEED * dt;
 
       // Move wall collision rects
       wave.wallRects.forEach((rect) => {
@@ -306,34 +337,36 @@ export class BonusRoundScene extends Phaser.Scene {
         }
       });
 
-      // Draw wall visuals
+      // Draw wall visuals (muted body + accent rim, like gameplay tube walls)
       if (wave.y > -BONUS_WALL_HEIGHT && wave.y < GAME_HEIGHT + BONUS_WALL_HEIGHT) {
         const wy = wave.y - BONUS_WALL_HEIGHT / 2;
+        const g = this.wallGraphics;
 
         // Left wall
         if (wave.gateX > 10) {
-          this.wallGraphics.fillStyle(wave.wallColor, 0.7);
-          this.wallGraphics.fillRect(0, wy, wave.gateX, BONUS_WALL_HEIGHT);
-          this.wallGraphics.fillStyle(0xffffff, 0.15);
-          this.wallGraphics.fillRect(0, wy, wave.gateX, 2);
-          this.wallGraphics.fillRect(0, wy + BONUS_WALL_HEIGHT - 2, wave.gateX, 2);
+          g.fillStyle(this.wallFill, 0.94);
+          g.fillRect(0, wy, wave.gateX, BONUS_WALL_HEIGHT);
+          g.fillStyle(this.wallDeep, 0.5);
+          g.fillRect(0, wy + BONUS_WALL_HEIGHT - 3, wave.gateX, 3);
+          g.fillStyle(0xffffff, 0.12);
+          g.fillRect(0, wy, wave.gateX, 2);
+          g.fillStyle(this.wallRim, 0.9);
+          g.fillRect(wave.gateX - 2, wy, 2, BONUS_WALL_HEIGHT);
         }
 
         // Right wall
         const rightX = wave.gateX + wave.gateWidth;
         const rightWidth = GAME_WIDTH - rightX;
         if (rightWidth > 10) {
-          this.wallGraphics.fillStyle(wave.wallColor, 0.7);
-          this.wallGraphics.fillRect(rightX, wy, rightWidth, BONUS_WALL_HEIGHT);
-          this.wallGraphics.fillStyle(0xffffff, 0.15);
-          this.wallGraphics.fillRect(rightX, wy, rightWidth, 2);
-          this.wallGraphics.fillRect(rightX, wy + BONUS_WALL_HEIGHT - 2, rightWidth, 2);
+          g.fillStyle(this.wallFill, 0.94);
+          g.fillRect(rightX, wy, rightWidth, BONUS_WALL_HEIGHT);
+          g.fillStyle(this.wallDeep, 0.5);
+          g.fillRect(rightX, wy + BONUS_WALL_HEIGHT - 3, rightWidth, 3);
+          g.fillStyle(0xffffff, 0.12);
+          g.fillRect(rightX, wy, rightWidth, 2);
+          g.fillStyle(this.wallRim, 0.9);
+          g.fillRect(rightX, wy, 2, BONUS_WALL_HEIGHT);
         }
-
-        // Gate edge markers
-        this.wallGraphics.fillStyle(0xffff44, 0.5);
-        this.wallGraphics.fillRect(wave.gateX - 3, wy, 3, BONUS_WALL_HEIGHT);
-        this.wallGraphics.fillRect(wave.gateX + wave.gateWidth, wy, 3, BONUS_WALL_HEIGHT);
       }
 
       // Check if wave has scrolled off bottom
@@ -419,8 +452,8 @@ export class BonusRoundScene extends Phaser.Scene {
   showPoints(x, y, points) {
     const pointText = this.add.text(x, y, `+${points}`, {
       fontSize: '14px',
-      fontFamily: 'Audiowide',
-      color: '#ffdd44',
+      fontFamily: UI.fonts.numerics,
+      color: UI.colors.gold,
     }).setOrigin(0.5).setDepth(10);
     this.tweens.add({
       targets: pointText,
@@ -449,42 +482,52 @@ export class BonusRoundScene extends Phaser.Scene {
     if (completed) {
       this.awardPoints(BONUS_COMPLETE_SCORE);
       this.cameras.main.flash(500, 100, 255, 100);
-
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'BONUS COMPLETE!', {
-        fontSize: '24px',
-        fontFamily: 'Bungee',
-        color: '#44ff44',
-      }).setOrigin(0.5).setDepth(20);
-
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20, `+${this.bonusScore} points`, {
-        fontSize: '18px',
-        fontFamily: 'Audiowide',
-        color: '#ffdd44',
-      }).setOrigin(0.5).setDepth(20);
-
-      this.audio.playSfx('sfxPowerup', { volume: 0.5 });
     } else {
       this.cameras.main.shake(300, 0.01);
       this.explosionEmitter.emitParticleAt(this.player.x, this.player.y);
       this.player.setVisible(false);
       if (this.player.body) this.player.body.enable = false;
-
       this.audio.playSfx('sfxHit', { volume: 0.5 });
-
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'BONUS ROUND OVER', {
-        fontSize: '22px',
-        fontFamily: 'Bungee',
-        color: '#ff4444',
-      }).setOrigin(0.5).setDepth(20);
-
-      if (this.bonusScore > 0) {
-        this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20, `+${this.bonusScore} points`, {
-          fontSize: '18px',
-          fontFamily: 'Audiowide',
-          color: '#ffdd44',
-        }).setOrigin(0.5).setDepth(20);
-      }
     }
+    this.bonusScoreText.setText(String(this.bonusScore));
+
+    // Result overlay (shared panel + typography language)
+    const overlay = this.add.container(0, 0).setDepth(30).setAlpha(0);
+    const dim = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07040f, 0.6).setOrigin(0, 0);
+    const g = this.add.graphics();
+    const w = 320;
+    const h = 160;
+    const x = CX - w / 2;
+    const y = 250;
+    const accent = completed ? UI.hex.green : UI.hex.red;
+    drawPanel(g, {
+      x, y, w, h, radius: UI.radius.xl,
+      fill: UI.hex.surface, fillAlpha: 0.97,
+      stroke: accent, strokeAlpha: 0.65, highlight: true,
+    });
+    g.lineStyle(1, 0xffffff, 0.08);
+    g.lineBetween(x + 20, y + 56, x + w - 20, y + 56);
+
+    const title = this.add.text(CX, y + 32, completed ? 'BONUS COMPLETE!' : 'BONUS ROUND OVER',
+      headerStyle(20, completed ? UI.colors.green : UI.colors.red)).setOrigin(0.5);
+    const sub = this.add.text(CX, y + 78,
+      completed ? 'Every wave cleared!' : 'Watch out for turret fire.',
+      bodyStyle(13, UI.colors.secondary)).setOrigin(0.5);
+
+    overlay.add([dim, g, title, sub]);
+
+    if (completed) {
+      overlay.add(this.add.text(CX, y + 116, `+${this.bonusScore} points`,
+        valueStyle(20, UI.colors.gold)).setOrigin(0.5));
+    } else if (this.bonusScore > 0) {
+      overlay.add(this.add.text(CX, y + 116, `+${this.bonusScore} points`,
+        valueStyle(20, UI.colors.gold)).setOrigin(0.5));
+    } else {
+      overlay.add(this.add.text(CX, y + 116, 'No points this time',
+        bodyStyle(13, UI.colors.muted)).setOrigin(0.5));
+    }
+
+    this.tweens.add({ targets: overlay, alpha: 1, duration: 200 });
 
     patchRunState(this, {
       stage: this.nextStage,

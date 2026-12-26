@@ -1,4 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
+import { UI } from '../utils/UiStyle.js';
 
 const JOYSTICK_RADIUS = 50;
 const JOYSTICK_THUMB_RADIUS = 22;
@@ -110,9 +111,9 @@ export class TouchControls {
     // Label
     if (!this.fireLabel) {
       this.fireLabel = this.scene.add.text(this.fireBtnX, this.fireBtnY - FIRE_BUTTON_RADIUS - 12, 'FIRE', {
-        fontSize: '10px',
-        fontFamily: 'Bungee',
-        color: '#ff6666',
+        fontSize: '12px',
+        fontFamily: UI.fonts.display,
+        color: UI.colors.red,
         alpha: alpha,
       }).setOrigin(0.5).setDepth(DEPTH).setAlpha(alpha);
     }

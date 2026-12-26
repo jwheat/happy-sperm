@@ -2,7 +2,12 @@ import { GAME_WIDTH, GAME_HEIGHT, STAGES } from '../config.js';
 import { patchRunState } from '../utils/RunState.js';
 import { evaluateStage, nextStarText } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
-import { UI, headerStyle } from '../utils/UiStyle.js';
+import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
+import { drawPanel } from '../utils/UiControls.js';
+
+const CX = GAME_WIDTH / 2;
+const CARD_X = 56;
+const CARD_W = 368;
 
 export class StageClearScene extends Phaser.Scene {
   constructor() {
@@ -29,38 +34,38 @@ export class StageClearScene extends Phaser.Scene {
     const clearedStage = STAGES[this.nextStage - 1] || STAGES[0];
     const nextStage = STAGES[this.nextStage];
 
-    // Plain background
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1a0a2e);
+    // Backdrop (matches the rest of the menus, softened with a veil)
+    this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile').setOrigin(0, 0);
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0c0618, 0.6).setOrigin(0, 0);
 
-    // Title
-    this.add.text(GAME_WIDTH / 2, 52, this.finale ? 'FERTILIZED!' : clearedStage.name,
-      headerStyle(this.finale ? 34 : 28, this.finale ? UI.colors.gold : UI.colors.green)
+    // --- Header ---
+    this.add.text(CX, 38, `STAGE ${this.nextStage}`, headerStyle(12, UI.colors.gold))
+      .setOrigin(0.5);
+    this.add.text(CX, 66, this.finale ? 'FERTILIZED!' : clearedStage.name,
+      headerStyle(this.finale ? 32 : 28, this.finale ? UI.colors.gold : UI.colors.white)
     ).setOrigin(0.5);
+    this.add.text(CX, 96, this.finale ? 'THE EGG IS YOURS!' : 'STAGE CLEARED!',
+      headerStyle(14, UI.colors.green)).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 90, this.finale ? 'THE EGG IS YOURS!' : 'CLEARED!', {
-      fontSize: '18px',
-      fontFamily: 'Bungee',
-      color: '#88ff88',
-    }).setOrigin(0.5);
-
-    // Star rating
+    // --- Star rating ---
     const rating = this.getRating(clearedStage);
-    this.displayStars(rating, GAME_WIDTH / 2, 148);
+    this.displayStars(rating, CX, 140);
 
     // Star power + actionable next-star hint
-    this.add.text(GAME_WIDTH / 2, 185, `STAR POWER  ${rating.points}/${rating.star3}`, {
-      fontSize: '13px', fontFamily: 'Audiowide', color: '#ffdd44',
-    }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 205, nextStarText(rating), {
-      fontSize: '12px', fontFamily: UI.fonts.body, color: UI.colors.muted,
-    }).setOrigin(0.5);
+    this.add.text(CX, 180, `STAR POWER  ${rating.points}/${rating.star3}`,
+      valueStyle(13, UI.colors.gold)).setOrigin(0.5);
+    this.add.text(CX, 200, nextStarText(rating),
+      bodyStyle(12, UI.colors.muted)).setOrigin(0.5);
 
-    // Stats panel
-    const panelTop = 222;
-    this.add.rectangle(GAME_WIDTH / 2, panelTop + 90, 340, 190, 0x000000, 0.4).setOrigin(0.5);
-
-    const labelStyle = { fontSize: '13px', fontFamily: UI.fonts.body, color: UI.colors.secondary };
-    const statValueStyle = { fontSize: '13px', fontFamily: UI.fonts.numerics, color: UI.colors.white };
+    // --- Stats card ---
+    const statsTop = 218;
+    const statsH = 162;
+    const cards = this.add.graphics();
+    drawPanel(cards, {
+      x: CARD_X, y: statsTop, w: CARD_W, h: statsH, radius: 12,
+      fill: UI.hex.surface, fillAlpha: 0.78,
+      stroke: 0xffffff, strokeAlpha: 0.12, highlight: true,
+    });
 
     const statRows = [
       ['Enemies Killed', `${this.stats.enemiesKilled || 0}`],
@@ -69,61 +74,82 @@ export class StageClearScene extends Phaser.Scene {
       ['Stage Time', this.formatTime(this.stageTime)],
       ['Stage Score', `${this.stats.stageScore || 0}`],
     ];
-
     statRows.forEach(([label, value], i) => {
-      const y = panelTop + 12 + i * 34;
-      this.add.text(GAME_WIDTH / 2 - 155, y, label, labelStyle);
-      this.add.text(GAME_WIDTH / 2 + 155, y, value, statValueStyle).setOrigin(1, 0);
+      const y = statsTop + 24 + i * 29;
+      this.add.text(CARD_X + 20, y, label, bodyStyle(13, UI.colors.secondary)).setOrigin(0, 0.5);
+      this.add.text(CARD_X + CARD_W - 20, y, value, valueStyle(14, UI.colors.white)).setOrigin(1, 0.5);
+      if (i < statRows.length - 1) {
+        cards.lineStyle(1, 0xffffff, 0.06);
+        cards.lineBetween(CARD_X + 16, y + 14.5, CARD_X + CARD_W - 16, y + 14.5);
+      }
     });
 
-    // Total score and lives
-    const bottomY = panelTop + 200;
-    this.add.text(GAME_WIDTH / 2, bottomY, `Total: ${String(this.score).padStart(6, '0')}`, {
-      fontSize: '18px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
-    }).setOrigin(0.5);
+    // --- Objectives card ---
+    const objTop = 392;
+    const objH = 152;
+    drawPanel(cards, {
+      x: CARD_X, y: objTop, w: CARD_W, h: objH, radius: 12,
+      fill: UI.hex.surface, fillAlpha: 0.78,
+      stroke: 0xffffff, strokeAlpha: 0.12, highlight: true,
+    });
+    this.add.text(CARD_X + 20, objTop + 18, 'STAR OBJECTIVES',
+      headerStyle(12, UI.colors.cyan)).setOrigin(0, 0.5);
+    cards.lineStyle(1, 0xffffff, 0.08);
+    cards.lineBetween(CARD_X + 16, objTop + 31, CARD_X + CARD_W - 16, objTop + 31);
 
-    const livesY = bottomY + 30;
-    this.add.text(GAME_WIDTH / 2 - 60, livesY, 'Lives:', {
-      fontSize: '13px', fontFamily: UI.fonts.body, color: UI.colors.secondary,
-    }).setOrigin(0, 0.5);
-    for (let i = 0; i < this.lives; i++) {
-      this.add.image(GAME_WIDTH / 2 - 10 + i * 22, livesY, `player_${this.characterId}`)
-        .setScale(0.35).setOrigin(0, 0.5);
+    this.displayCriteria(rating, objTop + 46);
+
+    // --- Footer chips: total score / lives / career stars ---
+    const chipY = 554;
+    const chipH = 48;
+    const chips = [
+      { x: 56, w: 148, label: 'TOTAL SCORE' },
+      { x: 212, w: 96, label: 'LIVES' },
+      { x: 316, w: 108, label: 'STARS' },
+    ];
+    chips.forEach((c) => {
+      drawPanel(cards, {
+        x: c.x, y: chipY, w: c.w, h: chipH, radius: 10,
+        fill: UI.hex.surface, fillAlpha: 0.82,
+        stroke: 0xffffff, strokeAlpha: 0.12,
+      });
+      this.add.text(c.x + c.w / 2, chipY + 13, c.label, headerStyle(12, UI.colors.muted))
+        .setOrigin(0.5);
+    });
+
+    // Total score
+    this.add.text(56 + 74, chipY + 32, String(this.score).padStart(6, '0'),
+      valueStyle(17, UI.colors.gold)).setOrigin(0.5);
+
+    // Lives
+    const lifeCount = Math.max(0, Math.min(5, this.lives));
+    const lifeSpacing = 12;
+    const lifeStart = 212 + 48 - ((lifeCount - 1) * lifeSpacing) / 2;
+    for (let i = 0; i < lifeCount; i++) {
+      this.add.image(lifeStart + i * lifeSpacing, chipY + 32, `player_${this.characterId}`)
+        .setScale(0.3).setOrigin(0.5);
     }
 
-    // Total stars earned across all stages
+    // Career stars
     const totalStars = this.save ? this.save.getTotalStars() : 0;
-    this.add.text(GAME_WIDTH / 2, bottomY + 62,
-      `TOTAL STARS  ★ ${totalStars}/${STAGES.length * 3}`, {
-        fontSize: '12px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
-      }).setOrigin(0.5);
+    this.add.text(316 + 54, chipY + 32, `★ ${totalStars}/${STAGES.length * 3}`,
+      valueStyle(15, UI.colors.gold)).setOrigin(0.5);
 
     // Next stage / finale note
-    const nextLabel = this.finale ? 'Run complete!' : (nextStage ? `Next: ${nextStage.name}` : '');
+    const nextLabel = this.finale ? 'Run complete!' : (nextStage ? `NEXT: ${nextStage.name}` : '');
     if (nextLabel) {
-      this.add.text(GAME_WIDTH / 2, bottomY + 86, nextLabel, {
-        fontSize: '14px', fontFamily: UI.fonts.display, color: UI.colors.gold,
-      }).setOrigin(0.5);
+      this.add.text(CX, 630, nextLabel, headerStyle(13, UI.colors.gold)).setOrigin(0.5);
     }
 
-    // Rating objectives breakdown
-    this.displayCriteria(rating, 548);
-
     // Continue prompt
-    const promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 42,
-      this.finale ? 'Tap or Press ENTER for results' : 'Tap or Press ENTER to continue', {
-        fontSize: '14px', fontFamily: UI.fonts.body, color: UI.colors.gold,
-      }).setOrigin(0.5);
-
+    const promptText = this.add.text(CX, 684,
+      this.finale ? 'Tap or Press ENTER for results' : 'Tap or Press ENTER to continue',
+      bodyStyle(14, UI.colors.gold)).setOrigin(0.5);
     this.tweens.add({
-      targets: promptText,
-      alpha: 0.3,
-      duration: 600,
-      yoyo: true,
-      repeat: -1,
+      targets: promptText, alpha: 0.55, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
     });
 
-    // Star-power fanfare (escalating chime SFX)
+    // Star-power fanfare
     if (this.audio) this.audio.playSfx('sfxFanfare', { volume: 0.45 });
 
     this.input.keyboard.on('keydown-ENTER', this.advance, this);
@@ -144,55 +170,60 @@ export class StageClearScene extends Phaser.Scene {
   }
 
   displayStars(rating, cx, y) {
-    const spacing = 50;
+    const spacing = 52;
     const startX = cx - spacing;
 
     for (let i = 0; i < 3; i++) {
       const earned = i < rating.stars;
-      const star = this.add.image(startX + i * spacing, y, earned ? 'starFull' : 'starEmpty');
-
-      if (earned) {
-        // Animate stars popping in with delay, chime + particle burst on landing
-        star.setScale(0);
-        this.tweens.add({
-          targets: star,
-          scaleX: 1.2,
-          scaleY: 1.2,
-          duration: 300,
-          delay: 200 + i * 250,
-          ease: 'Back.easeOut',
-          onComplete: () => {
-            this.tweens.add({
-              targets: star,
-              scaleX: 1,
-              scaleY: 1,
-              duration: 150,
-            });
-            if (this.audio) {
-              this.audio.playSfx('sfxStar', { volume: 0.35 + i * 0.1, rate: 1 + i * 0.18 });
-            }
-            this.fx.starBurst(star.x, star.y, 10 + i * 4);
-          },
-        });
+      if (!earned) {
+        this.add.image(startX + i * spacing, y, 'starEmpty')
+          .setScale(0.85).setAlpha(0.75);
+        continue;
       }
+
+      // Animate stars popping in with delay, chime + particle burst on landing
+      const star = this.add.image(startX + i * spacing, y, 'starFull').setScale(0);
+      this.tweens.add({
+        targets: star,
+        scaleX: 1.15,
+        scaleY: 1.15,
+        duration: 300,
+        delay: 200 + i * 250,
+        ease: 'Back.easeOut',
+        onComplete: () => {
+          this.tweens.add({
+            targets: star,
+            scaleX: 0.95,
+            scaleY: 0.95,
+            duration: 150,
+          });
+          if (this.audio) {
+            this.audio.playSfx('sfxStar', { volume: 0.35 + i * 0.1, rate: 1 + i * 0.18 });
+          }
+          this.fx.starBurst(star.x, star.y, 10 + i * 4);
+        },
+      });
     }
   }
 
   displayCriteria(rating, top) {
-    this.add.text(GAME_WIDTH / 2, top - 18, 'STAR OBJECTIVES', {
-      fontSize: '12px', fontFamily: UI.fonts.display, color: UI.colors.cyan,
-    }).setOrigin(0.5);
-
     rating.criteria.forEach((row, i) => {
-      const y = top + i * 17;
+      const y = top + i * 18;
       const full = row.points >= row.max;
       const color = full ? UI.colors.green : UI.colors.secondary;
-      this.add.text(72, y, `${row.label} (${row.detail})`, {
-        fontSize: '12px', fontFamily: UI.fonts.body, color,
+
+      // Status dot
+      this.add.circle(CARD_X + 24, y, 3.5, full ? UI.hex.green : UI.hex.raised, 1);
+      if (!full) {
+        this.add.circle(CARD_X + 24, y, 3.5, UI.hex.raised, 1)
+          .setStrokeStyle(1, 0xffffff, 0.3);
+      }
+
+      this.add.text(CARD_X + 36, y, `${row.label} (${row.detail})`, {
+        ...bodyStyle(12, color),
       }).setOrigin(0, 0.5);
-      this.add.text(GAME_WIDTH - 72, y, `+${row.points}/${row.max}`, {
-        fontSize: '12px', fontFamily: UI.fonts.numerics, color,
-      }).setOrigin(1, 0.5);
+      this.add.text(CARD_X + CARD_W - 20, y, `+${row.points}/${row.max}`,
+        valueStyle(12, color)).setOrigin(1, 0.5);
     });
   }
 
@@ -243,5 +274,9 @@ export class StageClearScene extends Phaser.Scene {
     } else {
       this.scene.start('GameScene', data);
     }
+  }
+
+  update() {
+    if (this.bg) this.bg.tilePositionY -= 0.25;
   }
 }

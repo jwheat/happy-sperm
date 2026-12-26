@@ -1,12 +1,17 @@
-import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
+import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS, MUSIC_CUES } from '../config.js';
 import { getRunState, startRun } from '../utils/RunState.js';
-import { createBackButton } from '../utils/UiControls.js';
-import { UI } from '../utils/UiStyle.js';
+import { createBackButton, createPillButton, drawPanel } from '../utils/UiControls.js';
+import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
 
-const ROW_START = 160;
-const ROW_GAP = 78;
+const CX = GAME_WIDTH / 2;
 const PAGE_SIZE = 5;
 const PAGE_COUNT = Math.ceil(STAGES.length / PAGE_SIZE);
+const ROW_TOP = 222;
+const ROW_GAP = 68;
+const ROW_H = 62;
+const ROW_X = 40;
+const ROW_W = 400;
+const PAGE_Y = 630;
 
 export class StageSelectScene extends Phaser.Scene {
   constructor() {
@@ -23,35 +28,38 @@ export class StageSelectScene extends Phaser.Scene {
 
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile').setOrigin(0, 0);
 
-    this.add.text(GAME_WIDTH / 2, 55, 'STAGE SELECT', {
-      fontSize: '30px', fontFamily: UI.fonts.display, color: UI.colors.gold,
-    }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 92, 'UP/DOWN select  •  LEFT/RIGHT page  •  ENTER to swim  •  ESC back', {
-      fontSize: '12px', fontFamily: UI.fonts.body, color: UI.colors.muted,
-    }).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 112, `★ ${this.save.getTotalStars()}/${STAGES.length * 3} earned`, {
-      fontSize: '12px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
-    }).setOrigin(0.5);
+    // Header
+    this.add.text(CX, 46, 'STAGE SELECT', headerStyle(26, UI.colors.gold)).setOrigin(0.5);
+    this.add.text(CX, 82, 'UP/DOWN select  •  LEFT/RIGHT page  •  ENTER to swim  •  ESC back',
+      bodyStyle(12, UI.colors.muted)).setOrigin(0.5);
 
-    // Page controls (created before buildRows, which updates pageText)
-    const pageY = 610;
-    this.pageText = this.add.text(GAME_WIDTH / 2, pageY, '', {
-      fontSize: '13px', fontFamily: UI.fonts.numerics, color: UI.colors.cyan,
-    }).setOrigin(0.5);
+    // Career-star chip (top-right, clear of the title and back button)
+    const chipText = `★ ${this.save.getTotalStars()}/${STAGES.length * 3}`;
+    const chipG = this.add.graphics();
+    drawPanel(chipG, {
+      x: 380, y: 34, w: 80, h: 24, radius: 12,
+      fill: UI.hex.bgDeep, fillAlpha: 0.62,
+      stroke: 0xffffff, strokeAlpha: 0.14,
+    });
+    this.add.text(420, 46, chipText, valueStyle(12, UI.colors.gold)).setOrigin(0.5);
 
+    // Preview + rows layers
+    this.preview = null;
     this.rowContainer = this.add.container(0, 0);
-    this.selector = this.add.graphics();
-    this.buildRows();
+    this.selector = this.add.graphics().setDepth(3);
 
-    const prev = this.add.text(70, pageY, '◀', {
-      fontSize: '24px', fontFamily: UI.fonts.body, color: UI.colors.white,
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    prev.on('pointerdown', () => this.changePage(-1));
-
-    const next = this.add.text(GAME_WIDTH - 70, pageY, '▶', {
-      fontSize: '24px', fontFamily: UI.fonts.body, color: UI.colors.white,
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    next.on('pointerdown', () => this.changePage(1));
+    // Pagination
+    this.pageText = this.add.text(CX, PAGE_Y, '', valueStyle(13, UI.colors.cyan)).setOrigin(0.5);
+    createPillButton(this, {
+      x: 112, y: PAGE_Y, width: 52, height: 40, label: '', icon: 'left',
+      variant: 'secondary', accent: UI.colors.cyan, fontSize: 12,
+      onPress: () => this.changePage(-1), depth: 10,
+    });
+    createPillButton(this, {
+      x: GAME_WIDTH - 112, y: PAGE_Y, width: 52, height: 40, label: '', icon: 'right',
+      variant: 'secondary', accent: UI.colors.cyan, fontSize: 12,
+      onPress: () => this.changePage(1), depth: 10,
+    });
 
     createBackButton(this, () => this.goBack());
 
@@ -71,53 +79,92 @@ export class StageSelectScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-ESC', this.goBack, this);
     });
 
+    this.buildRows();
     this.renderSelection();
   }
 
+  // --- Rows -------------------------------------------------------------
+
   buildRows() {
     this.rowContainer.removeAll(true);
-    const end = Math.min(STAGES.length, (this.page + 1) * PAGE_SIZE);
+    const start = this.page * PAGE_SIZE;
+    const end = Math.min(STAGES.length, start + PAGE_SIZE);
 
-    for (let i = this.page * PAGE_SIZE; i < end; i++) {
-      this.buildRow(STAGES[i], i);
+    for (let i = start; i < end; i++) {
+      this.buildRow(STAGES[i], i, i - start);
     }
     this.pageText.setText(`PAGE ${this.page + 1}/${PAGE_COUNT}`);
   }
 
-  buildRow(stage, i) {
-    const y = ROW_START + (i - this.page * PAGE_SIZE) * ROW_GAP;
+  buildRow(stage, i, slot) {
+    const top = ROW_TOP + slot * ROW_GAP;
     const locked = i >= this.unlocked;
     const rec = this.save.getStageRecord(i);
     const items = [];
 
-    const panel = this.add.rectangle(GAME_WIDTH / 2, y, 400, 68, 0x000000, 0.45);
-    panel.setStrokeStyle(1, locked ? 0x555555 : stage.color, 0.8);
-    items.push(panel);
+    // Panel + left stage-colour accent
+    const g = this.add.graphics();
+    drawPanel(g, {
+      x: ROW_X, y: top, w: ROW_W, h: ROW_H, radius: 12,
+      fill: UI.hex.bgDeep, fillAlpha: locked ? 0.55 : 0.78,
+      stroke: 0xffffff, strokeAlpha: locked ? 0.06 : 0.12,
+    });
+    g.fillStyle(stage.color, locked ? 0.25 : 0.95);
+    g.fillRoundedRect(ROW_X + 10, top + 10, 4, ROW_H - 20, 2);
+    items.push(g);
 
-    items.push(this.add.text(55, y - 20, `${i + 1}. ${stage.name}`, {
-      fontSize: '16px', fontFamily: UI.fonts.display, color: locked ? UI.colors.disabled : UI.colors.white,
-    }).setOrigin(0, 0.5));
+    // Line 1: number + name (left), par / LOCKED (right)
+    items.push(this.add.text(64, top + 18, `${i + 1}. ${stage.name}`, headerStyle(15,
+      locked ? UI.colors.disabled : UI.colors.white)).setOrigin(0, 0.5));
 
-    // Star rating + par time
-    for (let s = 0; s < 3; s++) {
-      items.push(this.add.image(62 + s * 20, y + 16, s < rec.stars ? 'starFull' : 'starEmpty')
-        .setScale(0.35).setAlpha(locked ? 0.4 : 1));
+    if (locked) {
+      items.push(this.add.text(ROW_X + ROW_W - 16, top + 18, 'LOCKED',
+        headerStyle(12, UI.colors.disabled)).setOrigin(1, 0.5));
+
+      // Line 2: lock glyph + unlock requirement
+      const lockG = this.add.graphics();
+      this.drawLock(lockG, 73, top + 43, UI.colors.disabled);
+      items.push(lockG);
+      items.push(this.add.text(88, top + 43, `Clear Stage ${i} to unlock`,
+        bodyStyle(12, UI.colors.muted)).setOrigin(0, 0.5));
+    } else {
+      items.push(this.add.text(ROW_X + ROW_W - 16, top + 18, `PAR ${this.formatTime(stage.parTime)}`,
+        bodyStyle(12, UI.colors.muted)).setOrigin(1, 0.5));
+
+      // Line 2: earned stars + best time
+      for (let s = 0; s < 3; s++) {
+        items.push(this.add.image(72 + s * 18, top + 43, s < rec.stars ? 'starFull' : 'starEmpty')
+          .setScale(0.32).setAlpha(s < rec.stars ? 1 : 0.4));
+      }
+      items.push(this.add.text(124, top + 43,
+        `BEST ${rec.bestTime ? this.formatTime(rec.bestTime) : '--:--'}`,
+        bodyStyle(12, UI.colors.secondary)).setOrigin(0, 0.5));
     }
 
-    items.push(this.add.text(GAME_WIDTH - 55, y + 16,
-      locked ? 'LOCKED' : `${this.formatTime(rec.bestTime)}  /  par ${this.formatTime(stage.parTime)}`, {
-        fontSize: '12px', fontFamily: UI.fonts.numerics,
-        color: locked ? UI.colors.disabled : UI.colors.green,
-      }).setOrigin(1, 0.5));
-
-    const zone = this.add.zone(GAME_WIDTH / 2, y, 400, 68).setInteractive({ useHandCursor: true });
+    // Interaction
+    const zone = this.add.zone(CX, top + ROW_H / 2, ROW_W, ROW_H)
+      .setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => {
       this.setSelected(i);
-      this.launch(i);
+      if (locked) {
+        this.flashMessage(`Clear Stage ${i} to unlock`);
+      } else {
+        this.launch(i);
+      }
     });
     items.push(zone);
 
     this.rowContainer.add(items);
+  }
+
+  drawLock(g, cx, cy, color) {
+    const css = Phaser.Display.Color.HexStringToColor(color).color;
+    g.lineStyle(2, css, 1);
+    g.beginPath();
+    g.arc(cx, cy - 2, 4.5, Math.PI, Math.PI * 2, false);
+    g.strokePath();
+    g.fillStyle(css, 1);
+    g.fillRoundedRect(cx - 7, cy - 2, 14, 11, 3);
   }
 
   formatTime(seconds) {
@@ -126,6 +173,84 @@ export class StageSelectScene extends Phaser.Scene {
     const secs = Math.floor(seconds % 60);
     return `${mins}:${String(secs).padStart(2, '0')}`;
   }
+
+  // --- Selection preview ------------------------------------------------
+
+  refreshPreview() {
+    if (this.preview) this.preview.destroy(true);
+
+    const i = this.selected;
+    const stage = STAGES[i];
+    const locked = i >= this.unlocked;
+    const rec = this.save.getStageRecord(i);
+
+    const x = 40;
+    const y = 114;
+    const w = 400;
+    const h = 92;
+    const items = [];
+
+    const g = this.add.graphics();
+    drawPanel(g, {
+      x, y, w, h, radius: 12,
+      fill: UI.hex.surface, fillAlpha: 0.82,
+      stroke: stage.color, strokeAlpha: locked ? 0.25 : 0.55, highlight: true,
+    });
+
+    // Stage palette thumbnail
+    const tx = 54;
+    const ty = 130;
+    const ts = 60;
+    g.fillStyle(stage.bgColor, 1);
+    g.fillRoundedRect(tx, ty, ts, ts, 10);
+    g.fillStyle(stage.color, locked ? 0.16 : 0.35);
+    g.fillCircle(tx + 18, ty + 18, 9);
+    g.fillCircle(tx + 42, ty + 38, 11);
+    g.fillCircle(tx + 20, ty + 46, 5);
+    g.lineStyle(1.5, stage.color, locked ? 0.35 : 0.9);
+    g.strokeRoundedRect(tx, ty, ts, ts, 10);
+    if (locked) this.drawLock(g, tx + ts / 2, ty + ts / 2 + 2, UI.colors.disabled);
+    items.push(g);
+
+    // Kicker + name
+    items.push(this.add.text(128, 132, `STAGE ${i + 1}`, headerStyle(12, UI.colors.gold))
+      .setOrigin(0, 0.5));
+    items.push(this.add.text(128, 152, stage.name, headerStyle(17,
+      locked ? UI.colors.disabled : UI.colors.white)).setOrigin(0, 0.5));
+
+    // Music cue / unlock hint
+    if (locked) {
+      items.push(this.add.text(128, 174, `Clear Stage ${i} to unlock`,
+        bodyStyle(12, UI.colors.muted)).setOrigin(0, 0.5));
+    } else {
+      const cue = MUSIC_CUES[stage.cuePowerup];
+      const cueLabel = cue ? cue.label.charAt(0) + cue.label.slice(1).toLowerCase() : '—';
+      items.push(this.add.text(128, 174, `Music cue: ${cueLabel}`,
+        bodyStyle(12, UI.colors.secondary)).setOrigin(0, 0.5));
+    }
+
+    // Right block: stars + best time + par (or LOCKED)
+    const right = x + w - 18; // 422
+    if (locked) {
+      items.push(this.add.text(right, 152, 'LOCKED', headerStyle(12, UI.colors.disabled))
+        .setOrigin(1, 0.5));
+    } else {
+      for (let s = 0; s < 3; s++) {
+        const star = this.add.image(right - 6 - (2 - s) * 14, 138,
+          s < rec.stars ? 'starFull' : 'starEmpty').setScale(0.28)
+          .setAlpha(s < rec.stars ? 1 : 0.4);
+        items.push(star);
+      }
+      items.push(this.add.text(right, 160, rec.bestTime ? this.formatTime(rec.bestTime) : '--:--',
+        valueStyle(15, UI.colors.white)).setOrigin(1, 0.5));
+      items.push(this.add.text(right, 180, `PAR ${this.formatTime(stage.parTime)}`,
+        bodyStyle(12, UI.colors.muted)).setOrigin(1, 0.5));
+    }
+
+    this.preview = this.add.container(0, 0, items).setDepth(1);
+  }
+
+  // --- Navigation -------------------------------------------------------
 
   setSelected(i) {
     this.selected = (i + STAGES.length) % STAGES.length;
@@ -154,10 +279,15 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   renderSelection() {
-    const y = ROW_START + (this.selected - this.page * PAGE_SIZE) * ROW_GAP;
+    const slot = this.selected - this.page * PAGE_SIZE;
+    const top = ROW_TOP + slot * ROW_GAP;
     this.selector.clear();
-    this.selector.lineStyle(2, 0xffff88, 0.9);
-    this.selector.strokeRoundedRect(GAME_WIDTH / 2 - 202, y - 36, 404, 72, 6);
+    drawPanel(this.selector, {
+      x: ROW_X - 4, y: top - 3, w: ROW_W + 8, h: ROW_H + 6, radius: 14,
+      fill: 0xffffff, fillAlpha: 0.03,
+      stroke: UI.hex.focus, strokeAlpha: 0.95, strokeWidth: 2,
+    });
+    this.refreshPreview();
     this.playStageMusic();
   }
 
@@ -190,11 +320,10 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   flashMessage(text) {
-    const msg = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 80, text, {
-      fontSize: '13px', fontFamily: UI.fonts.display, color: UI.colors.red,
-    }).setOrigin(0.5);
+    const msg = this.add.text(CX, 594, text, headerStyle(12, UI.colors.red))
+      .setOrigin(0.5).setDepth(20);
     this.tweens.add({
-      targets: msg, alpha: 0, y: GAME_HEIGHT - 100, duration: 1200,
+      targets: msg, alpha: 0, y: 584, duration: 1300,
       onComplete: () => msg.destroy(),
     });
   }

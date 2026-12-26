@@ -41,6 +41,7 @@ import { getRunState, patchRunState } from '../utils/RunState.js';
 import { evaluateStage } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
 import { Boss } from '../entities/Boss.js';
+import { UI } from '../utils/UiStyle.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -719,7 +720,7 @@ export class GameScene extends Phaser.Scene {
       boss.setActive(false).setVisible(false);
       boss.body.enable = false;
       this.addScore(boss.cfg.score);
-      this.fx.floatingText(boss.x, boss.y, `+${boss.cfg.score}`, '#ffff88');
+      this.fx.floatingText(boss.x, boss.y, `+${boss.cfg.score}`, UI.colors.gold);
       if (boss.cfg.mini) {
         this.time.delayedCall(800, () => this.completeStage());
       } else {
@@ -944,7 +945,7 @@ export class GameScene extends Phaser.Scene {
     this.player.weaponLevel = level;
     this.events.emit('showMessage', level >= 2 ? 'FIVE-WAY CANNON!' : 'WEAPON POD: TRIPLE!');
     this.addScore(enemy.scoreValue);
-    this.fx.floatingText(enemy.x, enemy.y, 'WEAPON!', '#ffdd44');
+    this.fx.floatingText(enemy.x, enemy.y, 'WEAPON!', UI.colors.gold);
     this.audio.playSfx('sfxPowerup', { volume: 0.5 });
     this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
     this.stageStats.enemiesKilled++;
@@ -956,7 +957,7 @@ export class GameScene extends Phaser.Scene {
     this.addScore(-CIVILIAN_PENALTY);
     this.stageStats.civiliansHit = (this.stageStats.civiliansHit || 0) + 1;
     this.events.emit('showMessage', 'CIVILIAN! -200');
-    this.fx.floatingText(enemy.x, enemy.y, '-200', '#ff4444');
+    this.fx.floatingText(enemy.x, enemy.y, '-200', UI.colors.red);
     this.audio.playSfx('sfxHit', { volume: 0.35 });
     this.explosionEmitter.emitParticleAt(enemy.x, enemy.y);
     enemy.deactivate();
@@ -1090,7 +1091,7 @@ export class GameScene extends Phaser.Scene {
           this.events.emit('livesChanged', this.lives);
         }
         this.events.emit('showMessage', '1-UP!');
-        this.fx.floatingText(this.player.x, this.player.y - 30, '1-UP!', '#44ff88');
+        this.fx.floatingText(this.player.x, this.player.y - 30, '1-UP!', UI.colors.green);
         this.audio.playSfx('sfxOneUp', { volume: 0.5 });
         break;
 

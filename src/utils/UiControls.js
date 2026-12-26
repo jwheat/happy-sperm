@@ -64,22 +64,27 @@ export function createPillButton(scene, {
   }).setOrigin(0.5);
 
   // Center the [icon + gap + label] group inside the pill.
+  const hasLabel = !!label;
   const iconW = icon ? 16 : 0;
-  const gap = icon ? 6 : 0;
+  const gap = (icon && hasLabel) ? 6 : 0;
   const groupW = iconW + gap + text.width;
   const groupStart = -groupW / 2;
+  const iconCx = groupStart + iconW / 2;
   text.setX(groupStart + (icon ? iconW + gap : 0) + text.width / 2);
 
   if (icon) {
-    const ix = groupStart + 7;
     if (icon === 'back') {
       glyph.fillStyle(iconColor, 1);
-      glyph.fillTriangle(ix - 5, 0, ix + 3, -6, ix + 3, 6);
-      glyph.fillRect(ix + 3, -2, 7, 4);
+      glyph.fillTriangle(iconCx - 8, 0, iconCx, -6, iconCx, 6);
+      glyph.fillRect(iconCx, -2, 7, 4);
+    } else if (icon === 'left' || icon === 'right') {
+      const dir = icon === 'left' ? -1 : 1;
+      glyph.fillStyle(iconColor, 1);
+      glyph.fillTriangle(iconCx + dir * 4, 0, iconCx - dir * 4, -6, iconCx - dir * 4, 6);
     } else if (icon === 'close') {
       glyph.lineStyle(2.5, iconColor, 1);
-      glyph.lineBetween(ix - 4, -4, ix + 4, 4);
-      glyph.lineBetween(ix + 4, -4, ix - 4, 4);
+      glyph.lineBetween(iconCx - 4, -4, iconCx + 4, 4);
+      glyph.lineBetween(iconCx + 4, -4, iconCx - 4, 4);
     }
   }
 

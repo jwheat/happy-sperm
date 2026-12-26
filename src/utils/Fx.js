@@ -2,6 +2,8 @@
  * Shared visual "juice" helpers. Purely additive — no gameplay logic.
  * Phase 0 introduces the API; later phases call it from scenes/entities.
  */
+import { UI } from './UiStyle.js';
+
 export class Fx {
   constructor(scene) {
     this.scene = scene;
@@ -13,10 +15,10 @@ export class Fx {
     return this.reduced ? Math.max(2, Math.ceil(value * 0.35)) : value;
   }
 
-  floatingText(x, y, text, color = '#ffff88', fontSize = '14px') {
+  floatingText(x, y, text, color = UI.colors.gold, fontSize = '14px') {
     const label = this.scene.add.text(x, y, text, {
       fontSize,
-      fontFamily: 'Audiowide',
+      fontFamily: UI.fonts.numerics,
       color,
     }).setOrigin(0.5).setDepth(20);
 
@@ -31,7 +33,7 @@ export class Fx {
     return label;
   }
 
-  damageNumber(x, y, amount, color = '#ff6666') {
+  damageNumber(x, y, amount, color = UI.colors.red) {
     return this.floatingText(x, y, `-${amount}`, color);
   }
 
