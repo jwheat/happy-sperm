@@ -149,7 +149,7 @@ export const POWERUP_TYPES = {
   },
   SCORE_MULTIPLIER: {
     key: 'scoreMultiplier', effect: 'scoreMult', value: 2, duration: 8000, category: 'timed',
-    label: 'x2 Score', desc: '8s double score',
+    label: '×2 Score', desc: '8s double score',
     color: 0xffdd44, icon: 'scoreMultiplier', dropWeight: 2,
   },
   ENERGY_MAGNET: {

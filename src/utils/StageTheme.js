@@ -59,16 +59,17 @@ export class StageTheme {
   createParallax() {
     const reduced = this.scene.registry.get('save')?.getSetting('reducedEffects');
     const specs = reduced
-      ? [{ speedMult: 0.20, alpha: 0.20, scale: 1.6, tint: this.palette.glow }]
+      ? [{ speedMult: 0.20, alpha: 0.20, scale: 1.6, tint: this.palette.glow, key: 'motes' }]
       : [
-          { speedMult: 0.18, alpha: 0.16, scale: 1.8, tint: this.palette.glow },
-          { speedMult: 0.42, alpha: 0.22, scale: 1.2, tint: this.palette.background },
-          { speedMult: 0.70, alpha: 0.26, scale: 0.9, tint: this.palette.glow },
+          { speedMult: 0.18, alpha: 0.16, scale: 1.8, tint: this.palette.glow, key: 'motes' },
+          { speedMult: 0.34, alpha: 0.10, scale: 2.1, tint: this.palette.glow, key: 'bubble' },
+          { speedMult: 0.42, alpha: 0.22, scale: 1.2, tint: this.palette.background, key: 'motes' },
+          { speedMult: 0.70, alpha: 0.26, scale: 0.9, tint: this.palette.glow, key: 'motes' },
         ];
 
     specs.forEach((spec, i) => {
       const layer = this.scene.add.tileSprite(
-        0, 0, GAME_WIDTH, GAME_HEIGHT, 'motes'
+        0, 0, GAME_WIDTH, GAME_HEIGHT, spec.key || 'motes'
       ).setOrigin(0, 0).setDepth(-1.5 + i * 0.01);
       layer.setAlpha(spec.alpha);
       layer.setTint(spec.tint);

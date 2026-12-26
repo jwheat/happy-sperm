@@ -24,7 +24,7 @@ import { Player } from '../entities/Player.js';
 import { Bullet } from '../entities/Bullet.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
-import { createPillButton, drawPanel } from '../utils/UiControls.js';
+import { createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
 import { mixColor } from '../utils/StageTheme.js';
 
@@ -49,6 +49,7 @@ export class BonusRoundScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.audio = this.registry.get('audio');
     const stageIndex = Math.max(0, this.nextStage - 1);
     const stage = STAGES[stageIndex] || STAGES[0];
@@ -539,7 +540,7 @@ export class BonusRoundScene extends Phaser.Scene {
     });
 
     this.time.delayedCall(2000, () => {
-      this.scene.start('GameScene', {
+      transitionTo(this, 'GameScene', {
         stage: this.nextStage,
         score: this.score,
         lives: this.lives,

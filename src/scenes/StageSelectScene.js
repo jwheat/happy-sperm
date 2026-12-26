@@ -1,6 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS, MUSIC_CUES } from '../config.js';
 import { getRunState, startRun } from '../utils/RunState.js';
-import { createBackButton, createPillButton, drawPanel } from '../utils/UiControls.js';
+import { createBackButton, createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
 
 const CX = GAME_WIDTH / 2;
@@ -19,6 +19,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.save = this.registry.get('save');
     this.audio = this.registry.get('audio');
     this.unlocked = this.save.getUnlockedStages();
@@ -115,15 +116,15 @@ export class StageSelectScene extends Phaser.Scene {
 
     // Line 1: number + name (left), par / LOCKED (right)
     items.push(this.add.text(64, top + 18, `${i + 1}. ${stage.name}`, headerStyle(15,
-      locked ? UI.colors.disabled : UI.colors.white)).setOrigin(0, 0.5));
+      locked ? UI.colors.muted : UI.colors.white)).setOrigin(0, 0.5));
 
     if (locked) {
       items.push(this.add.text(ROW_X + ROW_W - 16, top + 18, 'LOCKED',
-        headerStyle(12, UI.colors.disabled)).setOrigin(1, 0.5));
+        headerStyle(12, UI.colors.muted)).setOrigin(1, 0.5));
 
       // Line 2: lock glyph + unlock requirement
       const lockG = this.add.graphics();
-      this.drawLock(lockG, 73, top + 43, UI.colors.disabled);
+      this.drawLock(lockG, 73, top + 43, UI.colors.muted);
       items.push(lockG);
       items.push(this.add.text(88, top + 43, `Clear Stage ${i} to unlock`,
         bodyStyle(12, UI.colors.muted)).setOrigin(0, 0.5));
@@ -209,14 +210,14 @@ export class StageSelectScene extends Phaser.Scene {
     g.fillCircle(tx + 20, ty + 46, 5);
     g.lineStyle(1.5, stage.color, locked ? 0.35 : 0.9);
     g.strokeRoundedRect(tx, ty, ts, ts, 10);
-    if (locked) this.drawLock(g, tx + ts / 2, ty + ts / 2 + 2, UI.colors.disabled);
+    if (locked) this.drawLock(g, tx + ts / 2, ty + ts / 2 + 2, UI.colors.muted);
     items.push(g);
 
     // Kicker + name
     items.push(this.add.text(128, 132, `STAGE ${i + 1}`, headerStyle(12, UI.colors.gold))
       .setOrigin(0, 0.5));
     items.push(this.add.text(128, 152, stage.name, headerStyle(17,
-      locked ? UI.colors.disabled : UI.colors.white)).setOrigin(0, 0.5));
+      locked ? UI.colors.muted : UI.colors.white)).setOrigin(0, 0.5));
 
     // Music cue / unlock hint
     if (locked) {
@@ -232,7 +233,7 @@ export class StageSelectScene extends Phaser.Scene {
     // Right block: stars + best time + par (or LOCKED)
     const right = x + w - 18; // 422
     if (locked) {
-      items.push(this.add.text(right, 152, 'LOCKED', headerStyle(12, UI.colors.disabled))
+      items.push(this.add.text(right, 152, 'LOCKED', headerStyle(12, UI.colors.muted))
         .setOrigin(1, 0.5));
     } else {
       for (let s = 0; s < 3; s++) {
@@ -316,7 +317,7 @@ export class StageSelectScene extends Phaser.Scene {
     });
 
     if (this.audio) this.audio.playSfx('sfxMenuSelect', { volume: 0.45 });
-    this.scene.start('GameScene', { stage: i, score: 0, lives: ch.lives, character: id });
+    transitionTo(this, 'GameScene', { stage: i, score: 0, lives: ch.lives, character: id });
   }
 
   flashMessage(text) {
@@ -329,7 +330,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   goBack() {
-    this.scene.start('TitleScene');
+    transitionTo(this, 'TitleScene');
   }
 
   update() {

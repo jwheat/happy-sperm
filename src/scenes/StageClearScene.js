@@ -3,7 +3,7 @@ import { patchRunState } from '../utils/RunState.js';
 import { evaluateStage, nextStarText } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
-import { drawPanel } from '../utils/UiControls.js';
+import { drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 
 const CX = GAME_WIDTH / 2;
 const CARD_X = 56;
@@ -31,6 +31,7 @@ export class StageClearScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     const clearedStage = STAGES[this.nextStage - 1] || STAGES[0];
     const nextStage = STAGES[this.nextStage];
 
@@ -52,7 +53,7 @@ export class StageClearScene extends Phaser.Scene {
     this.displayStars(rating, CX, 140);
 
     // Star power + actionable next-star hint
-    this.add.text(CX, 180, `STAR POWER  ${rating.points}/${rating.star3}`,
+    this.add.text(CX, 180, `STAR POWER ${rating.points}/${rating.star3}`,
       valueStyle(13, UI.colors.gold)).setOrigin(0.5);
     this.add.text(CX, 200, nextStarText(rating),
       bodyStyle(12, UI.colors.muted)).setOrigin(0.5);
@@ -248,7 +249,7 @@ export class StageClearScene extends Phaser.Scene {
 
     if (this.finale) {
       // Final stage summary leads to the victory screen.
-      this.scene.start('GameOverScene', {
+      transitionTo(this, 'GameOverScene', {
         win: true,
         score: this.score,
         stage: STAGES.length - 1,
@@ -270,9 +271,9 @@ export class StageClearScene extends Phaser.Scene {
     // Bonus round between stages, but not before the final stage (the last
     // STAGES index). The finale path above always wins over this branch.
     if (this.nextStage < STAGES.length - 1) {
-      this.scene.start('BonusRoundScene', data);
+      transitionTo(this, 'BonusRoundScene', data);
     } else {
-      this.scene.start('GameScene', data);
+      transitionTo(this, 'GameScene', data);
     }
   }
 

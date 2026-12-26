@@ -1,5 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
-import { createBackButton, createPillButton, drawPanel } from '../utils/UiControls.js';
+import { createBackButton, createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
 
 const CX = GAME_WIDTH / 2;
@@ -16,6 +16,7 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.save = this.registry.get('save');
     this.audio = this.registry.get('audio');
     this.selected = 0;
@@ -335,7 +336,7 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   goBack() {
-    this.scene.start('TitleScene');
+    transitionTo(this, 'TitleScene');
   }
 
   update() {

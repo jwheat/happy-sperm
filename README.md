@@ -4,11 +4,12 @@ A retro-style arcade shooter built with [Phaser 3](https://phaser.io/) and [Vite
 
 ## About
 
-Happy Sperm is a vertically-scrolling arcade shooter where you guide a determined sperm through increasingly difficult stages. All game assets — textures, sound effects, and music — are procedurally generated at runtime using the Phaser Graphics API, Web Audio API, and a real-time chiptune synthesizer. No external asset files required (the only images are the character-select sprite sheets).
+Happy Sperm is a vertically-scrolling arcade shooter where you guide a determined sperm through increasingly difficult stages. All gameplay assets — textures, sound effects, and music — are procedurally generated at runtime using the Canvas2D/Phaser Graphics APIs, Web Audio API, and a real-time chiptune synthesizer. No external asset files are required beyond the character-select sprite sheets; the UI fonts are self-hosted (OFL, Latin subsets) so the packaged game runs offline.
 
 ### Features
 
-- Procedurally generated sprites, 21 sound effects, and 12 chiptune tracks with lookahead scheduling
+- Glossy procedural gameplay sprites (gradient shading, specular highlights, rim light, expressive eyes) generated at boot via Canvas2D, styled to sit alongside the illustrated character-select art
+- Procedurally generated sound effects and 12 chiptune tracks with lookahead scheduling
 - Spy Hunter-style music cues: gameplay is silent until an important pickup (1-Up, Speed Boost, x2 Score) or a boss arrives, then its own 30-second arranged theme fades in, plays once and stops
 - 9 themed stages with increasing difficulty, parallax backgrounds, organic tube walls and their own stage-select music preview
 - A multi-phase boss (the Ovum Guardian), a mid-game mini-boss (the Cilia Warden), and a fertilization finale
@@ -105,11 +106,13 @@ final status and decisions.
 ## Project Structure
 
 ```
-index.html              # Page shell + Google Fonts
+index.html              # Page shell + page frame styles
 vite.config.js          # Vite config
 src/
   main.js               # Phaser game config & entry point
   config.js             # Game constants, STAGES, BOSSES, enemy/powerup/character defs, music cues
+  styles/fonts.css      # Self-hosted @font-face (Bungee, Audiowide, Fredoka, Rubik Wet Paint)
+  assets/fonts/         # Latin woff2 subsets
   scenes/
     BootScene.js        # Procedural texture/sound generation & global services
     TitleScene.js       # Title screen & character select
@@ -131,8 +134,9 @@ src/
   ui/
     TouchControls.js    # Mobile joystick & fire button
   utils/
-    TextureGenerator.js # Procedural sprite/texture generation
-    SoundGenerator.js   # 21 procedural SFX via OfflineAudioContext
+    TextureGenerator.js # Background tiles, ambient FX + animation registration
+    GlossSprites.js     # Glossy Canvas2D sprites (players, enemies, bosses, pickups, egg)
+    SoundGenerator.js   # Procedural SFX via OfflineAudioContext
     MusicPlayer.js      # Real-time chiptune synth, TRACKS & arranged theme cues
     AudioManager.js     # Music/SFX buses, cues, volume & mute
     SaveManager.js      # localStorage: settings, records, unlocks, high scores
@@ -141,8 +145,8 @@ src/
     SpawnDirector.js    # Stage-driven waves & formations
     StageTheme.js       # Per-stage palette / background / parallax / walls
     Fx.js               # Shared visual feedback helpers
-    UiStyle.js          # Shared UI colors / fonts / text styles
-    UiControls.js       # Shared back / cancel pill buttons
+    UiStyle.js          # Design tokens + text style helpers
+    UiControls.js       # Pill buttons, panel primitive, scene transitions, back/cancel buttons
   images/               # 3 character-select PNG sprite sheets
 docs/                   # PHASES.md, PROGRESS.md, reports/ (handoff docs)
 dist/                   # Production build output (npm run build)

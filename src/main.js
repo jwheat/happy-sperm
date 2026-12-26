@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import './styles/fonts.css';
 import { GAME_WIDTH, GAME_HEIGHT } from './config.js';
 import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';

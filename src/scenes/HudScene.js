@@ -1,7 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
 import { evaluateStage } from '../utils/Rating.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
-import { drawPanel } from '../utils/UiControls.js';
+import { drawPanel, fadeInScene } from '../utils/UiControls.js';
 
 // Timed powerups become compact chips under the HUD, generated from config.
 const POWERUP_DEFS = Object.values(POWERUP_TYPES).filter((p) => p.category === 'timed');
@@ -29,6 +29,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.save = this.registry.get('save');
     this.ratingTimer = 0;
     this.bossInfo = null;

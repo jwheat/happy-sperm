@@ -149,3 +149,33 @@ export function createBackButton(scene, onBack) {
     fontSize: 13, accent: UI.colors.cyan, onPress: onBack,
   });
 }
+
+// --- Scene transitions (MOT-1) -----------------------------------------------
+
+const FADE_RGB = [12, 6, 24];
+
+/** Fade the scene camera in from the deep background colour (skipped in reduced effects). */
+export function fadeInScene(scene, duration = 220) {
+  const reduced = !!scene.registry.get('save')?.getSetting('reducedEffects');
+  if (reduced || !scene.cameras?.main) return;
+  scene.cameras.main.fadeIn(duration, FADE_RGB[0], FADE_RGB[1], FADE_RGB[2]);
+}
+
+/**
+ * Fade out, then start another scene. Falls back to an immediate start when
+ * reduced effects is on and guards against double-triggered transitions.
+ */
+export function transitionTo(scene, key, data, duration = 170) {
+  if (scene._transitioning) return;
+  const reduced = !!scene.registry.get('save')?.getSetting('reducedEffects');
+  if (reduced || !scene.cameras?.main) {
+    scene.scene.start(key, data);
+    return;
+  }
+  scene._transitioning = true;
+  scene.cameras.main.once('camerafadeoutcomplete', () => {
+    scene._transitioning = false;
+    scene.scene.start(key, data);
+  });
+  scene.cameras.main.fadeOut(duration, FADE_RGB[0], FADE_RGB[1], FADE_RGB[2]);
+}

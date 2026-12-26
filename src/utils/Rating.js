@@ -39,7 +39,7 @@ export function evaluateStage(stats = {}, stage = {}, stageTime = 0) {
       key: 'kills', label: 'Kills', max: weights.kills,
       points: weights.kills * clamp(kills / kills3),
       detail: `${kills}/${kills3}`,
-      hint: `kill ${Math.max(1, Math.ceil(kills3 - kills))} more enemies`,
+      hint: `kill ${Math.max(1, Math.ceil(kills3 - kills))} more ${Math.max(1, Math.ceil(kills3 - kills)) === 1 ? 'enemy' : 'enemies'}`,
     },
     {
       key: 'time', label: 'Time', max: weights.time,
@@ -69,7 +69,7 @@ export function evaluateStage(stats = {}, stage = {}, stageTime = 0) {
       key: 'powerups', label: 'Powerups', max: weights.powerups,
       points: weights.powerups * clamp(powerups / powerupTarget),
       detail: `${powerups}/${powerupTarget}`,
-      hint: `grab ${Math.max(1, Math.ceil(powerupTarget - powerups))} more powerups`,
+      hint: `grab ${Math.max(1, Math.ceil(powerupTarget - powerups))} more ${Math.max(1, Math.ceil(powerupTarget - powerups)) === 1 ? 'powerup' : 'powerups'}`,
     },
   ].map((row) => ({ ...row, points: Math.round(row.points) }));
 

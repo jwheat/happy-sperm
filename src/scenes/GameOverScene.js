@@ -1,7 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
 import { startRun } from '../utils/RunState.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
-import { createPillButton, drawPanel } from '../utils/UiControls.js';
+import { createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 
 const CX = GAME_WIDTH / 2;
 
@@ -20,6 +20,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     // Scrolling backdrop + soft veil so the results stay readable
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile')
       .setOrigin(0, 0);
@@ -66,10 +67,10 @@ export class GameOverScene extends Phaser.Scene {
       const ch = CHARACTERS[this.characterId] || CHARACTERS.happy;
       const stage = this.win ? 0 : this.finalStage;
       startRun(this, { stage, character: this.characterId, lives: ch.lives });
-      this.scene.start('GameScene', { stage, score: 0, lives: ch.lives, character: this.characterId });
+      transitionTo(this, 'GameScene', { stage, score: 0, lives: ch.lives, character: this.characterId });
     };
     this.handleSpace = () => {
-      this.scene.start('TitleScene');
+      transitionTo(this, 'TitleScene');
     };
     this.input.keyboard.on('keydown-ENTER', this.handleEnter, this);
     this.input.keyboard.on('keydown-SPACE', this.handleSpace, this);

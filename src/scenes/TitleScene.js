@@ -1,7 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS, STAGES } from '../config.js';
 import { startRun } from '../utils/RunState.js';
 import { UI, headerStyle, valueStyle, bodyStyle, cssColor } from '../utils/UiStyle.js';
-import { createPillButton, drawPanel } from '../utils/UiControls.js';
+import { createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 
 const CX = GAME_WIDTH / 2;
 const CARD_W = 340;
@@ -14,6 +14,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.selectedIndex = 0;
     this.charCenterX = CX;
     this.audio = this.registry.get('audio');
@@ -148,7 +149,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.add.text(startX + starW / 2, y, `★ ${totalStars}/${STAGES.length * 3}`,
       valueStyle(12, UI.colors.gold)).setOrigin(0.5);
-    const bestLabel = `BEST ${best ? String(best.score).padStart(7, '0') : '-------'}`;
+    const bestLabel = best ? `BEST ${String(best.score).padStart(7, '0')}` : 'BEST --';
     this.add.text(startX + starW + gap + bestW / 2, y, bestLabel,
       valueStyle(12, UI.colors.secondary)).setOrigin(0.5);
   }
@@ -371,7 +372,7 @@ export class TitleScene extends Phaser.Scene {
     const ch = CHARACTERS[id];
     startRun(this, { stage: 0, character: id, lives: ch.lives });
     this.audio.playSfx('sfxMenuSelect', { volume: 0.45 });
-    this.scene.start('GameScene', {
+    transitionTo(this, 'GameScene', {
       stage: 0,
       score: 0,
       lives: ch.lives,
@@ -379,9 +380,9 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  showInstructions() { this.scene.start('InstructionsScene'); }
-  showOptions() { this.scene.start('OptionsScene'); }
-  showStageSelect() { this.scene.start('StageSelectScene'); }
+  showInstructions() { transitionTo(this, 'InstructionsScene'); }
+  showOptions() { transitionTo(this, 'OptionsScene'); }
+  showStageSelect() { transitionTo(this, 'StageSelectScene'); }
 
   // --- Settings menu (gear button) ---
 
@@ -415,7 +416,7 @@ export class TitleScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       const text = this.add.text(x + w / 2, cy, label, headerStyle(13, UI.colors.cyan))
         .setOrigin(0.5);
-      zone.on('pointerdown', () => this.scene.start(target));
+      zone.on('pointerdown', () => transitionTo(this, target));
       zone.on('pointerover', () => text.setColor(UI.colors.white));
       zone.on('pointerout', () => text.setColor(UI.colors.cyan));
       return [zone, text];

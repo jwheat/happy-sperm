@@ -42,6 +42,7 @@ import { evaluateStage } from '../utils/Rating.js';
 import { Fx } from '../utils/Fx.js';
 import { Boss } from '../entities/Boss.js';
 import { UI } from '../utils/UiStyle.js';
+import { fadeInScene } from '../utils/UiControls.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -98,6 +99,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     const stage = STAGES[this.currentStage] || STAGES[0];
     this.stageConfig = stage;
     this.scrollSpeed = stage.scrollSpeed ?? SCROLL_SPEED;

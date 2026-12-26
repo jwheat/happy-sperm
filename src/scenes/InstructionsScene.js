@@ -2,7 +2,7 @@ import {
   GAME_WIDTH, GAME_HEIGHT, ENEMY_TYPES, POWERUP_TYPES, STAGES, BOSSES, CHARACTERS,
 } from '../config.js';
 import { UI, headerStyle, valueStyle, bodyStyle, cssColor } from '../utils/UiStyle.js';
-import { createBackButton, drawPanel } from '../utils/UiControls.js';
+import { createBackButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
 
 const CX = GAME_WIDTH / 2;
 const COL_LEFT = 16;
@@ -15,6 +15,7 @@ export class InstructionsScene extends Phaser.Scene {
   }
 
   create() {
+    fadeInScene(this);
     this.audio = this.registry.get('audio');
     this.activeTab = 0;
     this.tabs = [];
@@ -211,7 +212,7 @@ export class InstructionsScene extends Phaser.Scene {
   }
 
   goBack() {
-    this.scene.start('TitleScene');
+    transitionTo(this, 'TitleScene');
   }
 
   update() {
