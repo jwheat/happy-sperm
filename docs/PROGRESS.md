@@ -126,6 +126,8 @@ smoke tests passed. No further phases remain.
 
 | 2026-12-26 | **Character-select header background (user follow-up).** The header behind the character icon + name now uses the same black window as the portrait band (rounded top corners, spanning from the card top down to the divider) instead of the purple card surface, so the whole area above the divider reads as one dark block and the icon tile blends into it. Verified with zoomed captures (Happy/Lucky etc.); `dist` + zip rebuilt. |
 
+| 2026-12-26 | **Character-select mantra (user follow-up).** Removed the "Sir Swimsworth says:" attribution line. The quote is now a larger character mantra (Fredoka 17px bold italic, ~1.5× the old 13px) at the bottom of the card, highlighted in a rounded pill tinted/stroked with the selected character's ribbon colour (`drawMantra` in `TitleScene.js`). All five quotes fit on one line (max width 286px inside the 296px wrap) and the pill stays inside the card border. Verified with zoomed captures; `dist` + zip rebuilt. |
+
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
 ## Decisions log

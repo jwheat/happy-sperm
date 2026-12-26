@@ -252,21 +252,17 @@ export class TitleScene extends Phaser.Scene {
     this.statBarGraphics = this.add.graphics();
     this.card.add(this.statBarGraphics);
 
-    // Quote attribution
-    this.charQuoteAttribution = this.add.text(-142, 182, 'Sir Swimsworth says:', {
-      fontSize: '12px',
-      fontFamily: UI.fonts.body,
-      color: UI.colors.white,
-    }).setOrigin(0, 0.5);
-    this.card.add(this.charQuoteAttribution);
+    // Character mantra (quote) — attribution removed; larger and highlighted
+    // in the character's colour at the bottom of the card.
+    this.quoteBg = this.add.graphics();
+    this.card.add(this.quoteBg);
 
-    // Quote
-    this.charQuote = this.add.text(0, 204, '', {
-      fontSize: '13px',
+    this.charQuote = this.add.text(0, 196, '', {
+      fontSize: '17px',
       fontFamily: UI.fonts.body,
-      fontStyle: 'italic',
+      fontStyle: 'bold italic',
       color: UI.colors.focus,
-      wordWrap: { width: w - 40 },
+      wordWrap: { width: 296 },
       align: 'center',
     }).setOrigin(0.5);
     this.card.add(this.charQuote);
@@ -402,6 +398,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.drawCardBackground(ch);
     this.drawStatBars(ch);
+    this.drawMantra(ch);
 
     if (dir !== 0) {
       if (this.cardSlideTween) this.cardSlideTween.stop();
@@ -417,6 +414,22 @@ export class TitleScene extends Phaser.Scene {
       });
       this.audio.playSfx('sfxMenuMove', { volume: 0.4 });
     }
+  }
+
+  /** Highlight pill + accent colour for the character's mantra (quote). */
+  drawMantra(ch) {
+    const ribbon = ch.colors.ribbon;
+    this.charQuote.setColor(cssColor(ribbon));
+    const w = Math.min(this.charQuote.width, 296) + 36;
+    const h = this.charQuote.height + 16;
+    const cy = 196;
+    this.quoteBg.clear();
+    drawPanel(this.quoteBg, {
+      x: -w / 2, y: cy - h / 2, w, h, radius: 14,
+      fill: ribbon, fillAlpha: 0.16,
+      stroke: ribbon, strokeAlpha: 0.5, strokeWidth: 1,
+      highlight: true,
+    });
   }
 
   drawStatBars(ch) {
