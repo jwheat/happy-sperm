@@ -1,6 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
 import { getRunState, startRun } from '../utils/RunState.js';
 import { createBackButton } from '../utils/UiControls.js';
+import { UI } from '../utils/UiStyle.js';
 
 const ROW_START = 160;
 const ROW_GAP = 78;
@@ -23,19 +24,19 @@ export class StageSelectScene extends Phaser.Scene {
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile').setOrigin(0, 0);
 
     this.add.text(GAME_WIDTH / 2, 55, 'STAGE SELECT', {
-      fontSize: '30px', fontFamily: 'Bungee', color: '#ffff88',
+      fontSize: '30px', fontFamily: UI.fonts.display, color: UI.colors.gold,
     }).setOrigin(0.5);
     this.add.text(GAME_WIDTH / 2, 92, 'UP/DOWN select  •  LEFT/RIGHT page  •  ENTER to swim  •  ESC back', {
-      fontSize: '10px', fontFamily: 'monospace', color: '#aaaaaa',
+      fontSize: '12px', fontFamily: UI.fonts.body, color: UI.colors.muted,
     }).setOrigin(0.5);
     this.add.text(GAME_WIDTH / 2, 112, `★ ${this.save.getTotalStars()}/${STAGES.length * 3} earned`, {
-      fontSize: '12px', fontFamily: 'Audiowide', color: '#ffdd44',
+      fontSize: '12px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
     }).setOrigin(0.5);
 
     // Page controls (created before buildRows, which updates pageText)
     const pageY = 610;
     this.pageText = this.add.text(GAME_WIDTH / 2, pageY, '', {
-      fontSize: '13px', fontFamily: 'Audiowide', color: '#88ffcc',
+      fontSize: '13px', fontFamily: UI.fonts.numerics, color: UI.colors.cyan,
     }).setOrigin(0.5);
 
     this.rowContainer = this.add.container(0, 0);
@@ -43,12 +44,12 @@ export class StageSelectScene extends Phaser.Scene {
     this.buildRows();
 
     const prev = this.add.text(70, pageY, '◀', {
-      fontSize: '24px', fontFamily: 'monospace', color: '#ffffff',
+      fontSize: '24px', fontFamily: UI.fonts.body, color: UI.colors.white,
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     prev.on('pointerdown', () => this.changePage(-1));
 
     const next = this.add.text(GAME_WIDTH - 70, pageY, '▶', {
-      fontSize: '24px', fontFamily: 'monospace', color: '#ffffff',
+      fontSize: '24px', fontFamily: UI.fonts.body, color: UI.colors.white,
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     next.on('pointerdown', () => this.changePage(1));
 
@@ -94,7 +95,7 @@ export class StageSelectScene extends Phaser.Scene {
     items.push(panel);
 
     items.push(this.add.text(55, y - 20, `${i + 1}. ${stage.name}`, {
-      fontSize: '16px', fontFamily: 'Bungee', color: locked ? '#777777' : '#ffffff',
+      fontSize: '16px', fontFamily: UI.fonts.display, color: locked ? UI.colors.disabled : UI.colors.white,
     }).setOrigin(0, 0.5));
 
     // Star rating + par time
@@ -105,7 +106,8 @@ export class StageSelectScene extends Phaser.Scene {
 
     items.push(this.add.text(GAME_WIDTH - 55, y + 16,
       locked ? 'LOCKED' : `${this.formatTime(rec.bestTime)}  /  par ${this.formatTime(stage.parTime)}`, {
-        fontSize: '11px', fontFamily: 'Audiowide', color: locked ? '#777777' : '#88ffaa',
+        fontSize: '12px', fontFamily: UI.fonts.numerics,
+        color: locked ? UI.colors.disabled : UI.colors.green,
       }).setOrigin(1, 0.5));
 
     const zone = this.add.zone(GAME_WIDTH / 2, y, 400, 68).setInteractive({ useHandCursor: true });
@@ -189,7 +191,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   flashMessage(text) {
     const msg = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 80, text, {
-      fontSize: '13px', fontFamily: 'Bungee', color: '#ff8888',
+      fontSize: '13px', fontFamily: UI.fonts.display, color: UI.colors.red,
     }).setOrigin(0.5);
     this.tweens.add({
       targets: msg, alpha: 0, y: GAME_HEIGHT - 100, duration: 1200,

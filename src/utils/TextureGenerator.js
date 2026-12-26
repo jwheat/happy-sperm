@@ -41,6 +41,13 @@ function drawBowtie(g, cx, cy, ribbonColor) {
   g.fillCircle(cx, cy, 1.5);
 }
 
+// Dark contour behind a sprite so it separates from every stage palette.
+function drawSpermContour(g, cx, headCy, tailX, tailY, tailPhase, tailAmp) {
+  drawSpermTail(g, tailX, tailY, tailPhase, 0x0b0616, 0.8, 8, 4, tailAmp + 0.9);
+  g.fillStyle(0x0b0616, 0.85);
+  g.fillEllipse(cx, headCy + 1, 22, 26);
+}
+
 import { CHARACTERS, CHARACTER_IDS, STAGES, BOSSES } from '../config.js';
 
 /**
@@ -310,6 +317,7 @@ export function generateTextures(scene) {
 
     // Static fallback
     g.clear();
+    drawSpermContour(g, 16, 12, 16, 23, 0, 6);
     drawSpermHead(g, 16, 12, head, nucleus, 18, 22, 10, 12);
     drawBowtie(g, 16, 22, ribbon);
     drawSpermTail(g, 16, 23, 0, tail, 0.9, 8, 4, 6);
@@ -321,6 +329,7 @@ export function generateTextures(scene) {
     g.fillCircle(20, 32, 20);
     g.lineStyle(2, 0x44aaff, 0.6);
     g.strokeCircle(20, 32, 20);
+    drawSpermContour(g, 20, 26, 20, 37, 0, 5);
     drawSpermHead(g, 20, 26, head, nucleus, 18, 22, 10, 12);
     drawBowtie(g, 20, 36, ribbon);
     drawSpermTail(g, 20, 37, 0, tail, 0.9, 6, 4, 5);
@@ -329,6 +338,7 @@ export function generateTextures(scene) {
 
   // Keep default 'player' texture for backward compat (uses happy colors)
   g.clear();
+  drawSpermContour(g, 16, 12, 16, 23, 0, 6);
   drawSpermHead(g, 16, 12, 0xffffff, 0xccddff, 18, 22, 10, 12);
   drawSpermTail(g, 16, 23, 0, 0xccccff, 0.9, 8, 4, 6);
   g.generateTexture('player', 32, 56);
@@ -368,6 +378,9 @@ export function generateTextures(scene) {
 
   // --- Enemy: Rival sperm (static) ---
   g.clear();
+  g.fillStyle(0x0b0616, 0.85);
+  g.fillEllipse(12, 11, 18, 22);
+  drawSpermTail(g, 12, 19, 0, 0x0b0616, 0.8, 7, 3.5, 5.8);
   g.fillStyle(0xff8888, 1);
   g.fillEllipse(12, 10, 14, 18);
   g.fillStyle(0xcc6666, 0.6);
@@ -735,6 +748,7 @@ export function generateTextures(scene) {
     for (let f = 0; f < ANIM_FRAMES; f++) {
       const phase = (f / ANIM_FRAMES) * Math.PI * 2;
       g.clear();
+      drawSpermContour(g, 16, 12, 16, 23, phase, 6);
       drawSpermHead(g, 16, 12, head, nucleus, 18, 22, 10, 12);
       drawBowtie(g, 16, 22, ribbon);
       drawSpermTail(g, 16, 23, phase, tail, 0.9, 8, 4, 6);
@@ -748,6 +762,7 @@ export function generateTextures(scene) {
       g.fillCircle(20, 32, 20);
       g.lineStyle(2, 0x44aaff, 0.6);
       g.strokeCircle(20, 32, 20);
+      drawSpermContour(g, 20, 26, 20, 37, phase, 5);
       drawSpermHead(g, 20, 26, head, nucleus, 18, 22, 10, 12);
       drawBowtie(g, 20, 36, ribbon);
       drawSpermTail(g, 20, 37, phase, tail, 0.9, 6, 4, 5);
@@ -759,6 +774,9 @@ export function generateTextures(scene) {
   for (let f = 0; f < ANIM_FRAMES; f++) {
     const phase = (f / ANIM_FRAMES) * Math.PI * 2;
     g.clear();
+    g.fillStyle(0x0b0616, 0.85);
+    g.fillEllipse(12, 11, 18, 22);
+    drawSpermTail(g, 12, 19, phase, 0x0b0616, 0.8, 7, 3.5, 5.8);
     drawSpermHead(g, 12, 10, 0xff8888, 0xcc6666, 14, 18, 8, 10);
     drawSpermTail(g, 12, 19, phase, 0xff8888, 0.8, 7, 3.5, 5);
     g.generateTexture(`rivalSperm_${f}`, 24, 46);

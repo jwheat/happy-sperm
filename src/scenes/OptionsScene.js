@@ -1,5 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
 import { createBackButton } from '../utils/UiControls.js';
+import { UI } from '../utils/UiStyle.js';
 
 const ROW_START = 150;
 const ROW_GAP = 62;
@@ -24,10 +25,10 @@ export class OptionsScene extends Phaser.Scene {
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile').setOrigin(0, 0);
 
     this.add.text(GAME_WIDTH / 2, 55, 'OPTIONS', {
-      fontSize: '32px', fontFamily: 'Bungee', color: '#ffff88',
+      fontSize: '32px', fontFamily: UI.fonts.display, color: UI.colors.gold,
     }).setOrigin(0.5);
     this.add.text(GAME_WIDTH / 2, 95, 'UP/DOWN select  •  LEFT/RIGHT adjust  •  ESC back', {
-      fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
+      fontSize: '12px', fontFamily: UI.fonts.body, color: UI.colors.muted,
     }).setOrigin(0.5);
 
     this.buildSlider('MUSIC VOLUME', 'musicVolume', ROW_START);
@@ -39,7 +40,7 @@ export class OptionsScene extends Phaser.Scene {
     // Reset save
     const resetY = ROW_START + ROW_GAP * 5 + 6;
     const resetText = this.add.text(GAME_WIDTH / 2, resetY, 'RESET SAVE', {
-      fontSize: '16px', fontFamily: 'Bungee', color: '#ff8888',
+      fontSize: '16px', fontFamily: UI.fonts.display, color: UI.colors.red,
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     resetText.on('pointerdown', () => {
       this.save.reset();
@@ -48,7 +49,7 @@ export class OptionsScene extends Phaser.Scene {
       this.flashMessage('Save reset');
     });
     resetText.on('pointerover', () => resetText.setColor('#ffcccc'));
-    resetText.on('pointerout', () => resetText.setColor('#ff8888'));
+    resetText.on('pointerout', () => resetText.setColor(UI.colors.red));
 
     createBackButton(this, () => this.goBack());
 
@@ -75,13 +76,13 @@ export class OptionsScene extends Phaser.Scene {
   // --- Row builders ---
   makeLabel(text, y) {
     return this.add.text(45, y - 20, text, {
-      fontSize: '13px', fontFamily: 'Bungee', color: '#ffffff',
+      fontSize: '13px', fontFamily: UI.fonts.display, color: UI.colors.white,
     }).setOrigin(0, 0.5);
   }
 
   makeValue(y) {
     return this.add.text(GAME_WIDTH - 45, y - 20, '', {
-      fontSize: '13px', fontFamily: 'Audiowide', color: '#88ffaa',
+      fontSize: '13px', fontFamily: UI.fonts.numerics, color: UI.colors.green,
     }).setOrigin(1, 0.5);
   }
 
@@ -144,7 +145,7 @@ export class OptionsScene extends Phaser.Scene {
       setFromPointer: () => row.activate(),
       render: () => {
         const on = this.save.getSetting(key);
-        valueText.setText(on ? 'ON' : 'OFF').setColor(on ? '#88ffaa' : '#888888');
+        valueText.setText(on ? 'ON' : 'OFF').setColor(on ? UI.colors.green : UI.colors.muted);
       },
     };
     this.rows.push(row);

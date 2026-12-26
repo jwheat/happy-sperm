@@ -1,5 +1,5 @@
 /**
- * Shared menu navigation controls (Phase 8+ UI polish).
+ * Shared UI controls + panel primitives.
  *
  * Convention: secondary screens get a labelled back-arrow button in the top-left
  * corner, and dismissible overlays/short flows get an X (cancel) button. ESC
@@ -9,52 +9,138 @@
 import { UI } from './UiStyle.js';
 
 /**
- * A small rounded pill button with an optional 'back' or 'close' icon.
- * Returns the container so callers can position/depth-sort it if needed.
+ * Shared panel formula: rounded fill + optional inner top highlight + stroke.
+ * Coordinates are top-left based (x, y = top-left corner).
+ */
+export function drawPanel(g, {
+  x, y, w, h,
+  radius = UI.radius.lg,
+  fill = null, fillAlpha = 1,
+  stroke = null, strokeAlpha = 1, strokeWidth = 1,
+  highlight = false,
+} = {}) {
+  if (fill !== null) {
+    g.fillStyle(fill, fillAlpha);
+    g.fillRoundedRect(x, y, w, h, radius);
+  }
+  if (highlight) {
+    g.lineStyle(1, 0xffffff, 0.12);
+    g.strokeRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, Math.max(2, radius - 1.5));
+  }
+  if (stroke !== null) {
+    g.lineStyle(strokeWidth, stroke, strokeAlpha);
+    g.strokeRoundedRect(x, y, w, h, radius);
+  }
+}
+
+/**
+ * A rounded pill button with optional 'back' or 'close' icon.
+ * Variants:
+ *   primary   — filled accent (dark text), the single main action on a screen
+ *   secondary — surface fill + accent outline + accent label
+ *   ghost     — text only until hovered
  */
 export function createPillButton(scene, {
-  x, y, label, onPress, width = 96, height = 36,
-  color = UI.colors.cyan, icon = null,
+  x, y, label, onPress,
+  width = 132, height = 44,
+  variant = 'secondary',
+  accent = UI.colors.cyan,
+  icon = null,
+  fontSize = 14,
+  depth = 20,
 } = {}) {
-  const accent = Phaser.Display.Color.HexStringToColor(color).color;
-  const bg = scene.add.graphics();
-  bg.fillStyle(0x0a0a1e, 0.85);
-  bg.fillRoundedRect(-width / 2, -height / 2, width, height, 8);
-  bg.lineStyle(1, accent, 0.75);
-  bg.strokeRoundedRect(-width / 2, -height / 2, width, height, 8);
+  const accentNum = Phaser.Display.Color.HexStringToColor(accent).color;
+  const textIdle = variant === 'primary'
+    ? UI.colors.bgDeep
+    : (variant === 'ghost' ? UI.colors.secondary : accent);
+  const iconColor = variant === 'primary' ? UI.hex.bgDeep : accentNum;
 
+  const bg = scene.add.graphics();
   const glyph = scene.add.graphics();
-  const ix = -width / 2 + 14;
-  if (icon === 'back') {
-    glyph.fillStyle(accent, 1);
-    glyph.fillTriangle(ix - 5, 0, ix + 3, -7, ix + 3, 7);
-    glyph.fillRect(ix + 3, -2, 7, 4);
-  } else if (icon === 'close') {
-    glyph.lineStyle(2, accent, 1);
-    glyph.lineBetween(ix - 4, -4, ix + 4, 4);
-    glyph.lineBetween(ix + 4, -4, ix - 4, 4);
+  const text = scene.add.text(0, 0, label, {
+    fontFamily: UI.fonts.display,
+    fontSize: `${fontSize}px`,
+    color: textIdle,
+  }).setOrigin(0.5);
+
+  // Center the [icon + gap + label] group inside the pill.
+  const iconW = icon ? 16 : 0;
+  const gap = icon ? 6 : 0;
+  const groupW = iconW + gap + text.width;
+  const groupStart = -groupW / 2;
+  text.setX(groupStart + (icon ? iconW + gap : 0) + text.width / 2);
+
+  if (icon) {
+    const ix = groupStart + 7;
+    if (icon === 'back') {
+      glyph.fillStyle(iconColor, 1);
+      glyph.fillTriangle(ix - 5, 0, ix + 3, -6, ix + 3, 6);
+      glyph.fillRect(ix + 3, -2, 7, 4);
+    } else if (icon === 'close') {
+      glyph.lineStyle(2.5, iconColor, 1);
+      glyph.lineBetween(ix - 4, -4, ix + 4, 4);
+      glyph.lineBetween(ix + 4, -4, ix - 4, 4);
+    }
   }
 
-  const text = scene.add.text(icon ? 10 : 0, 0, label, {
-    fontSize: '12px', fontFamily: UI.fonts.display, color,
-  }).setOrigin(0.5);
+  const radius = Math.min(10, height / 2);
+  const left = -width / 2;
+  const top = -height / 2;
+
+  const paint = (state) => {
+    const hover = state === 'hover';
+    const press = state === 'press';
+    bg.clear();
+
+    if (variant === 'primary') {
+      bg.fillStyle(accentNum, press ? 0.82 : 1);
+      bg.fillRoundedRect(left, top, width, height, radius);
+      // glossy top highlight
+      bg.fillStyle(0xffffff, hover ? 0.28 : 0.18);
+      bg.fillRoundedRect(left + 3, top + 2, width - 6, Math.max(6, height * 0.36), Math.max(2, radius - 2));
+      bg.lineStyle(1, 0xffffff, 0.35);
+      bg.strokeRoundedRect(left + 0.5, top + 0.5, width - 1, height - 1, radius);
+    } else if (variant === 'secondary') {
+      bg.fillStyle(UI.hex.bgDeep, hover ? 0.95 : 0.88);
+      bg.fillRoundedRect(left, top, width, height, radius);
+      bg.lineStyle(1.5, accentNum, press ? 0.55 : (hover ? 1 : 0.8));
+      bg.strokeRoundedRect(left + 0.75, top + 0.75, width - 1.5, height - 1.5, radius);
+    } else {
+      if (hover || press) {
+        bg.fillStyle(0xffffff, press ? 0.12 : 0.08);
+        bg.fillRoundedRect(left, top, width, height, radius);
+      }
+    }
+
+    if (variant === 'ghost') {
+      text.setColor(hover || press ? UI.colors.white : UI.colors.secondary);
+    } else if (variant === 'secondary') {
+      text.setColor(hover || press ? UI.colors.white : accent);
+    } else {
+      text.setColor(UI.colors.bgDeep);
+    }
+  };
+  paint('idle');
 
   const zone = scene.add.zone(0, 0, Math.max(width, 44), Math.max(height, 44))
     .setInteractive({ useHandCursor: true });
-  zone.on('pointerover', () => { text.setColor(UI.colors.white); bg.setAlpha(0.85); });
-  zone.on('pointerout', () => { text.setColor(color); bg.setAlpha(1); });
-  zone.on('pointerdown', () => {
+  zone.on('pointerover', () => paint('hover'));
+  zone.on('pointerout', () => paint('idle'));
+  zone.on('pointerdown', () => paint('press'));
+  zone.on('pointerup', () => {
+    paint('hover');
     const audio = scene.registry.get('audio');
     if (audio) audio.playSfx('sfxMenuSelect', { volume: 0.3 });
     onPress();
   });
 
-  return scene.add.container(x, y, [bg, glyph, text, zone]).setDepth(20);
+  return scene.add.container(x, y, [bg, glyph, text, zone]).setDepth(depth);
 }
 
 /** Standard top-left back button for menu/overlay scenes. */
 export function createBackButton(scene, onBack) {
   return createPillButton(scene, {
-    x: 58, y: 30, label: 'BACK', icon: 'back', width: 88, height: 36, onPress: onBack,
+    x: 58, y: 30, label: 'BACK', icon: 'back', width: 88, height: 36,
+    fontSize: 13, accent: UI.colors.cyan, onPress: onBack,
   });
 }

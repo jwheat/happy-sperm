@@ -470,10 +470,12 @@ export class GameScene extends Phaser.Scene {
 
   // --- Tube wall system ---
   generateTubeTarget() {
-    const center = GAME_WIDTH / 2 + Phaser.Math.Between(-80, 80);
+    // Keep the tube near the centre so the two walls stay close to equal width
+    // and the frame never looks lopsided.
+    const center = GAME_WIDTH / 2 + Phaser.Math.Between(-28, 28);
     const width = Phaser.Math.Between(TUBE_MIN_WIDTH, TUBE_MAX_WIDTH);
-    this.targetTubeLeft = Math.max(10, center - width / 2);
-    this.targetTubeRight = Math.min(GAME_WIDTH - 10, center + width / 2);
+    this.targetTubeLeft = Math.max(24, center - width / 2);
+    this.targetTubeRight = Math.min(GAME_WIDTH - 24, center + width / 2);
   }
 
   updateTubeWalls(delta) {
@@ -500,55 +502,71 @@ export class GameScene extends Phaser.Scene {
     const g = this.tubeGraphics;
     g.clear();
 
-    const wallColor = this.stageTheme.wallColor;
-    const shadow = this.stageTheme.palette.background;
+    const { wall, wallHighlight, wallDeep, wallRim } = this.stageTheme.palette;
     const left = this.currentTubeLeft;
     const right = this.currentTubeRight;
     const scroll = this.stageTimer * 2;
+    const H = GAME_HEIGHT;
 
-    // Deep membrane shading (outermost)
-    g.fillStyle(shadow, 0.9);
-    g.fillRect(0, 0, left, GAME_HEIGHT);
-    g.fillRect(right, 0, GAME_WIDTH - right, GAME_HEIGHT);
+    // Outer membrane shadow at the screen edges
+    g.fillStyle(wallDeep, 0.95);
+    g.fillRect(0, 0, left, H);
+    g.fillRect(right, 0, GAME_WIDTH - right, H);
 
-    // Main tissue band
-    g.fillStyle(wallColor, 0.8);
-    g.fillRect(0, 0, left, GAME_HEIGHT);
-    g.fillRect(right, 0, GAME_WIDTH - right, GAME_HEIGHT);
+    // Main tissue band — muted body, the accent lives on the rim only
+    g.fillStyle(wall, 0.94);
+    g.fillRect(0, 0, left, H);
+    g.fillRect(right, 0, GAME_WIDTH - right, H);
 
-    // Layered inner edge glow (fades into the tube)
-    [10, 6, 3].forEach((w, i) => {
-      g.fillStyle(wallColor, 0.10 + i * 0.08);
-      g.fillRect(left, 0, w, GAME_HEIGHT);
-      g.fillRect(right - w, 0, w, GAME_HEIGHT);
-    });
-    g.fillStyle(0xffffff, 0.08);
-    g.fillRect(left, 0, 1, GAME_HEIGHT);
-    g.fillRect(right - 1, 0, 1, GAME_HEIGHT);
+    // Soft tissue bumps inside the wall face (never cross the rim)
+    for (let y = -40; y < H + 44; y += 44) {
+      const drift = (scroll * 10) % 44;
+      const wob = Math.sin((y + scroll * 18) * 0.045);
+      const cy = y + drift;
+      const lx = left - 16 + wob * 4;
+      const rx = right + 16 - wob * 4;
 
-    // Organic texture bumps scrolling with the stage timer
-    g.fillStyle(wallColor, 0.5);
-    for (let y = -40; y < GAME_HEIGHT + 40; y += 40) {
-      const bumpL = Math.sin(y * 0.05 + scroll) * 8;
-      const bumpR = Math.sin(y * 0.05 + scroll + 1) * 8;
-      const drift = (scroll * 12) % 40;
-      g.fillCircle(left + bumpL, y + drift, 10);
-      g.fillCircle(right + bumpR, y + drift, 10);
-      g.fillStyle(shadow, 0.25);
-      g.fillCircle(left - 12, y + drift + 8, 6);
-      g.fillCircle(right + 12, y + drift - 8, 6);
-      g.fillStyle(wallColor, 0.5);
+      if (lx > 10) {
+        g.fillStyle(wallHighlight, 0.22);
+        g.fillCircle(lx, cy, 8);
+        g.fillStyle(wallDeep, 0.3);
+        g.fillCircle(lx - 18, cy + 16, 10);
+      }
+      if (rx < GAME_WIDTH - 10) {
+        g.fillStyle(wallHighlight, 0.22);
+        g.fillCircle(rx, cy, 8);
+        g.fillStyle(wallDeep, 0.3);
+        g.fillCircle(rx + 18, cy + 16, 10);
+      }
     }
 
+    // Inner shadow just inside the tube edge
+    g.fillStyle(0x000000, 0.16);
+    g.fillRect(left, 0, 6, H);
+    g.fillRect(right - 6, 0, 6, H);
+
+    // Soft coloured glow bleeding into the tube from the rim
+    g.fillStyle(wallRim, 0.08);
+    g.fillRect(left, 0, 10, H);
+    g.fillRect(right - 10, 0, 10, H);
+
+    // Crisp inner rim in the stage accent colour + thin highlight
+    g.fillStyle(wallRim, 0.9);
+    g.fillRect(left - 2, 0, 2, H);
+    g.fillRect(right, 0, 2, H);
+    g.fillStyle(0xffffff, 0.18);
+    g.fillRect(left - 3, 0, 1, H);
+    g.fillRect(right + 2, 0, 1, H);
+
     // Animated cilia along both inner edges
-    g.lineStyle(2, wallColor, 0.85);
-    for (let y = -20; y < GAME_HEIGHT + 20; y += 24) {
+    g.lineStyle(2, wallRim, 0.55);
+    for (let y = -20; y < H + 20; y += 24) {
       const wave = Math.sin(y * 0.08 + scroll * 1.6);
-      const len = 6 + wave * 4;
+      const len = 5 + wave * 3;
       const drift = (scroll * 8) % 24;
       const cy = y + drift;
-      g.lineBetween(left, cy, left + len, cy + wave * 5);
-      g.lineBetween(right, cy, right - len, cy - wave * 5);
+      g.lineBetween(left, cy, left + len, cy + wave * 4);
+      g.lineBetween(right, cy, right - len, cy - wave * 4);
     }
   }
 

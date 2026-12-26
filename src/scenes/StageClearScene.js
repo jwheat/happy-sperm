@@ -52,15 +52,15 @@ export class StageClearScene extends Phaser.Scene {
       fontSize: '13px', fontFamily: 'Audiowide', color: '#ffdd44',
     }).setOrigin(0.5);
     this.add.text(GAME_WIDTH / 2, 205, nextStarText(rating), {
-      fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
+      fontSize: '12px', fontFamily: UI.fonts.body, color: UI.colors.muted,
     }).setOrigin(0.5);
 
     // Stats panel
     const panelTop = 222;
     this.add.rectangle(GAME_WIDTH / 2, panelTop + 90, 340, 190, 0x000000, 0.4).setOrigin(0.5);
 
-    const labelStyle = { fontSize: '13px', fontFamily: 'monospace', color: '#aaaaaa' };
-    const valueStyle = { fontSize: '13px', fontFamily: 'Audiowide', color: '#ffffff' };
+    const labelStyle = { fontSize: '13px', fontFamily: UI.fonts.body, color: UI.colors.secondary };
+    const statValueStyle = { fontSize: '13px', fontFamily: UI.fonts.numerics, color: UI.colors.white };
 
     const statRows = [
       ['Enemies Killed', `${this.stats.enemiesKilled || 0}`],
@@ -73,18 +73,18 @@ export class StageClearScene extends Phaser.Scene {
     statRows.forEach(([label, value], i) => {
       const y = panelTop + 12 + i * 34;
       this.add.text(GAME_WIDTH / 2 - 155, y, label, labelStyle);
-      this.add.text(GAME_WIDTH / 2 + 155, y, value, valueStyle).setOrigin(1, 0);
+      this.add.text(GAME_WIDTH / 2 + 155, y, value, statValueStyle).setOrigin(1, 0);
     });
 
     // Total score and lives
     const bottomY = panelTop + 200;
     this.add.text(GAME_WIDTH / 2, bottomY, `Total: ${String(this.score).padStart(6, '0')}`, {
-      fontSize: '18px', fontFamily: 'Audiowide', color: '#ffff88',
+      fontSize: '18px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
     }).setOrigin(0.5);
 
     const livesY = bottomY + 30;
     this.add.text(GAME_WIDTH / 2 - 60, livesY, 'Lives:', {
-      fontSize: '13px', fontFamily: 'monospace', color: '#aaaaaa',
+      fontSize: '13px', fontFamily: UI.fonts.body, color: UI.colors.secondary,
     }).setOrigin(0, 0.5);
     for (let i = 0; i < this.lives; i++) {
       this.add.image(GAME_WIDTH / 2 - 10 + i * 22, livesY, `player_${this.characterId}`)
@@ -95,14 +95,14 @@ export class StageClearScene extends Phaser.Scene {
     const totalStars = this.save ? this.save.getTotalStars() : 0;
     this.add.text(GAME_WIDTH / 2, bottomY + 62,
       `TOTAL STARS  ★ ${totalStars}/${STAGES.length * 3}`, {
-        fontSize: '12px', fontFamily: 'Audiowide', color: '#ffdd44',
+        fontSize: '12px', fontFamily: UI.fonts.numerics, color: UI.colors.gold,
       }).setOrigin(0.5);
 
     // Next stage / finale note
     const nextLabel = this.finale ? 'Run complete!' : (nextStage ? `Next: ${nextStage.name}` : '');
     if (nextLabel) {
       this.add.text(GAME_WIDTH / 2, bottomY + 86, nextLabel, {
-        fontSize: '14px', fontFamily: 'Bungee', color: '#ffff88',
+        fontSize: '14px', fontFamily: UI.fonts.display, color: UI.colors.gold,
       }).setOrigin(0.5);
     }
 
@@ -112,7 +112,7 @@ export class StageClearScene extends Phaser.Scene {
     // Continue prompt
     const promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 42,
       this.finale ? 'Tap or Press ENTER for results' : 'Tap or Press ENTER to continue', {
-        fontSize: '15px', fontFamily: 'monospace', color: '#ffff88',
+        fontSize: '14px', fontFamily: UI.fonts.body, color: UI.colors.gold,
       }).setOrigin(0.5);
 
     this.tweens.add({
@@ -180,18 +180,18 @@ export class StageClearScene extends Phaser.Scene {
 
   displayCriteria(rating, top) {
     this.add.text(GAME_WIDTH / 2, top - 18, 'STAR OBJECTIVES', {
-      fontSize: '12px', fontFamily: 'Bungee', color: '#44ffff',
+      fontSize: '12px', fontFamily: UI.fonts.display, color: UI.colors.cyan,
     }).setOrigin(0.5);
 
     rating.criteria.forEach((row, i) => {
       const y = top + i * 17;
       const full = row.points >= row.max;
-      const color = full ? '#88ff88' : '#999999';
+      const color = full ? UI.colors.green : UI.colors.secondary;
       this.add.text(72, y, `${row.label} (${row.detail})`, {
-        fontSize: '11px', fontFamily: 'monospace', color,
+        fontSize: '12px', fontFamily: UI.fonts.body, color,
       }).setOrigin(0, 0.5);
       this.add.text(GAME_WIDTH - 72, y, `+${row.points}/${row.max}`, {
-        fontSize: '11px', fontFamily: 'Audiowide', color,
+        fontSize: '12px', fontFamily: UI.fonts.numerics, color,
       }).setOrigin(1, 0.5);
     });
   }

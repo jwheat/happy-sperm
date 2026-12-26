@@ -1,14 +1,22 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
-import { evaluateStage, starString, nextStarText } from '../utils/Rating.js';
+import { evaluateStage } from '../utils/Rating.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
+import { drawPanel } from '../utils/UiControls.js';
 
-// Powerup bars are generated from POWERUP_TYPES (Phase 4).
+// Timed powerups become compact chips under the HUD, generated from config.
 const POWERUP_DEFS = Object.values(POWERUP_TYPES).filter((p) => p.category === 'timed');
 
-const BAR_WIDTH = 100;
-const BAR_HEIGHT = 8;
-const BAR_SPACING = 14;
-const BAR_TOP = 40;
+const CX = GAME_WIDTH / 2;
+const HUD_H = 54;          // solid top bar height
+const HUD_FADE = 12;       // gradient-ish fade bands below the bar
+const CHIPS_TOP = 70;      // first chip row (below the fade)
+const CHIP_W = 132;
+const CHIP_H = 22;
+const CHIP_GAP = 4;
+const BOSS_X = 140;
+const BOSS_Y = 24;
+const BOSS_W = 200;
+const BOSS_H = 10;
 
 export class HudScene extends Phaser.Scene {
   constructor() {
@@ -23,172 +31,157 @@ export class HudScene extends Phaser.Scene {
   create() {
     this.save = this.registry.get('save');
     this.ratingTimer = 0;
+    this.bossInfo = null;
+    this.currentStarCount = -1;
+    this.progressPct = 0;
 
-    // Semi-transparent background panel behind top HUD
-    this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 36, 0x000000, 0.45)
-      .setOrigin(0, 0);
+    const gs = this.gameScene;
+    const charId = gs.characterId || 'happy';
 
-    const textStyle = valueStyle(14);
+    // ---------------------------------------------------------------
+    // Top HUD panel (solid bar + fade bands so nothing floats over art)
+    // ---------------------------------------------------------------
+    const bar = this.add.graphics().setDepth(1);
+    bar.fillStyle(UI.hex.bgDeep, 0.92);
+    bar.fillRect(0, 0, GAME_WIDTH, HUD_H);
+    bar.fillStyle(UI.hex.bgDeep, 0.55);
+    bar.fillRect(0, HUD_H, GAME_WIDTH, HUD_FADE / 2);
+    bar.fillStyle(UI.hex.bgDeep, 0.26);
+    bar.fillRect(0, HUD_H + HUD_FADE / 2, GAME_WIDTH, HUD_FADE / 2);
+    bar.fillStyle(0xffffff, 0.10);
+    bar.fillRect(0, HUD_H - 1, GAME_WIDTH, 1);
 
-    // Score
-    this.scoreText = this.add.text(10, 8, '000000', textStyle);
+    // Left zone: score + best
+    this.scoreText = this.add.text(12, 5, '0000000', valueStyle(20, UI.colors.white)).setDepth(2);
+    const bestScore = this.save ? (this.save.getHighScores()[0]?.score || 0) : 0;
+    const bestLabel = `BEST ${bestScore ? String(bestScore).padStart(7, '0') : '-------'}`;
+    this.bestText = this.add.text(12, 32, bestLabel, bodyStyle(12, UI.colors.muted)).setDepth(2);
 
-    // Lives (sperm icons — use character-specific texture)
-    const charId = this.gameScene.characterId || 'happy';
-    this.livesIcons = [];
-    this.maxLives = 5; // max we'll ever show
-    for (let i = 0; i < this.maxLives; i++) {
-      const icon = this.add.image(
-        GAME_WIDTH - 12 - i * 20, 16, `player_${charId}`
-      ).setScale(0.35).setOrigin(1, 0.5);
-      icon.setVisible(false);
-      this.livesIcons.push(icon);
+    // Centre zone: stage name + live stars + progress bar
+    const stage = STAGES[this.currentStage] || STAGES[0];
+    this.stageText = this.add.text(CX, 4, stage.name, headerStyle(14, UI.colors.gold))
+      .setOrigin(0.5, 0).setDepth(2);
+
+    this.starIcons = [];
+    for (let i = 0; i < 3; i++) {
+      const star = this.add.image(CX + (i - 1) * 16, 27, 'starEmpty')
+        .setScale(0.3).setAlpha(0.4).setDepth(2);
+      this.starIcons.push(star);
     }
 
-    // Stage name
-    const stage = STAGES[this.currentStage] || STAGES[0];
-    this.stageText = this.add.text(GAME_WIDTH / 2, 8, stage.name, {
-      ...textStyle,
-      color: '#ffff88',
-    }).setOrigin(0.5, 0);
+    this.progressG = this.add.graphics().setDepth(2);
+    this.drawProgress();
 
-    // Progress bar (distance through stage)
-    this.progressBg = this.add.rectangle(GAME_WIDTH / 2, 28, 200, 6, 0x333333)
-      .setOrigin(0.5, 0.5);
-    this.progressBar = this.add.rectangle(
-      GAME_WIDTH / 2 - 100, 28, 0, 6, 0x44ff44
-    ).setOrigin(0, 0.5);
+    // Right zone: timer + lives (icon + count)
+    this.timerText = this.add.text(GAME_WIDTH - 12, 5, '0:00', valueStyle(18, UI.colors.white))
+      .setOrigin(1, 0).setDepth(2);
+    this.livesCountText = this.add.text(GAME_WIDTH - 12, 36, '×3', valueStyle(14, UI.colors.white))
+      .setOrigin(1, 0.5).setDepth(2);
+    this.livesIcon = this.add.image(0, 36, `player_${charId}`)
+      .setScale(0.4).setOrigin(1, 0.5).setDepth(2);
 
-    // Powerup timer bars — one hidden entry per timed config, stacked when active
-    this.powerupBarsBg = this.add.rectangle(0, 34, 140, BAR_SPACING + 4, 0x000000, 0.45)
-      .setOrigin(0, 0).setAlpha(0);
-    this.powerupBars = {};
-    POWERUP_DEFS.forEach((cfg, i) => {
-      const y = BAR_TOP + i * BAR_SPACING;
-      const color = '#' + cfg.color.toString(16).padStart(6, '0');
-      const label = this.add.text(8, y, cfg.label.slice(0, 3).toUpperCase(), {
-        fontSize: '9px',
-        fontFamily: 'monospace',
-        color,
-      }).setOrigin(0, 0.5).setAlpha(0);
+    // Boss layer (hidden until a boss activates; replaces stage centre info)
+    this.bossName = this.add.text(CX, 3, '', headerStyle(14, UI.colors.red))
+      .setOrigin(0.5, 0).setDepth(2).setVisible(false);
+    this.bossPhaseText = this.add.text(CX, 37, '', bodyStyle(12, UI.colors.secondary))
+      .setOrigin(0.5, 0).setDepth(2).setVisible(false);
+    this.bossBar = this.add.graphics().setDepth(2).setVisible(false);
 
-      const bg = this.add.rectangle(32, y, BAR_WIDTH, BAR_HEIGHT, 0x222222)
-        .setOrigin(0, 0.5).setAlpha(0);
-      const fill = this.add.rectangle(32, y, BAR_WIDTH, BAR_HEIGHT, cfg.color)
-        .setOrigin(0, 0.5).setAlpha(0);
-
-      this.powerupBars[cfg.effect] = { label, bg, fill, active: false };
+    // ---------------------------------------------------------------
+    // Active powerup chips (stacked under the HUD, left)
+    // ---------------------------------------------------------------
+    this.powerupChips = {};
+    POWERUP_DEFS.forEach((cfg) => {
+      const container = this.add.container(8, CHIPS_TOP).setDepth(3).setVisible(false);
+      const bg = this.add.graphics();
+      const icon = this.add.image(14, CHIP_H / 2, cfg.icon).setScale(0.6);
+      const label = this.add.text(27, CHIP_H / 2, cfg.label, bodyStyle(12, UI.colors.white))
+        .setOrigin(0, 0.5);
+      container.add([bg, icon, label]);
+      this.powerupChips[cfg.effect] = {
+        container, bg, icon, label, cfg, active: false,
+      };
     });
 
-    // Boss HP bar + phase indicator (hidden until a boss starts)
-    this.bossInfo = null;
-    this.bossBar = this.add.graphics();
-    this.bossText = this.add.text(GAME_WIDTH / 2, 88, '',
-      headerStyle(11, '#ff8888')
-    ).setOrigin(0.5).setAlpha(0);
+    // ---------------------------------------------------------------
+    // Combo chip (under the HUD, right)
+    // ---------------------------------------------------------------
+    this.comboChip = this.add.container(GAME_WIDTH - 8 - 128, CHIPS_TOP).setDepth(3).setVisible(false);
+    this.comboBg = this.add.graphics();
+    this.comboText = this.add.text(64, 10, '', headerStyle(12, UI.colors.orange))
+      .setOrigin(0.5, 0.5);
+    this.comboChip.add([this.comboBg, this.comboText]);
 
-    // Combo meter
-    this.comboText = this.add.text(GAME_WIDTH - 10, 78, '', {
-      ...headerStyle(12, UI.colors.orange),
-    }).setOrigin(1, 0).setAlpha(0);
-    this.comboBar = this.add.graphics();
+    // ---------------------------------------------------------------
+    // Zone warning pill (bottom centre, own scrim pill)
+    // ---------------------------------------------------------------
+    this.zonePill = this.add.container(CX, GAME_HEIGHT - 54).setDepth(15).setAlpha(0);
+    this.zoneBg = this.add.graphics();
+    this.zoneText = this.add.text(0, 0, '', headerStyle(13, UI.colors.orange)).setOrigin(0.5);
+    this.zonePill.add([this.zoneBg, this.zoneText]);
 
-    // Live star-rating progress
-    this.starText = this.add.text(GAME_WIDTH - 10, 44, '',
-      valueStyle(11, UI.colors.gold)
-    ).setOrigin(1, 0);
-    this.starHintText = this.add.text(GAME_WIDTH - 10, 60, '',
-      bodyStyle(9)
-    ).setOrigin(1, 0);
+    // ---------------------------------------------------------------
+    // Transient centre toast (messages, boss callouts, pickups)
+    // ---------------------------------------------------------------
+    this.messageToast = this.add.container(CX, 216).setDepth(16).setAlpha(0);
+    this.messageBg = this.add.graphics();
+    this.messageText = this.add.text(0, 0, '', headerStyle(18, UI.colors.gold)).setOrigin(0.5);
+    this.messageToast.add([this.messageBg, this.messageText]);
 
-    // Zone warning indicator
-    this.zoneText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 50, '', {
-      ...valueStyle(14, UI.colors.orange), fontStyle: 'bold',
-    }).setOrigin(0.5).setAlpha(0);
-
-    // Center message
-    this.messageText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT * 0.35, '', {
-      ...bodyStyle(24, '#ffff44'), fontStyle: 'bold',
-    }).setOrigin(0.5).setAlpha(0);
-
-    // Stage timer
-    this.timerText = this.add.text(GAME_WIDTH - 10, GAME_HEIGHT - 24, '0:00',
-      bodyStyle(14)
-    ).setOrigin(1, 0);
-
-    // Named handler functions so we can remove them later
-    const gs = this.gameScene;
-
+    // ---------------------------------------------------------------
+    // Wire GameScene events (named handlers so shutdown can remove them)
+    // ---------------------------------------------------------------
     this.onScoreChanged = (score) => {
-      this.scoreText.setText(String(score).padStart(8, '0'));
+      this.scoreText.setText(String(score).padStart(7, '0'));
     };
-
     this.onLivesChanged = (lives) => {
-      for (let i = 0; i < this.maxLives; i++) {
-        this.livesIcons[i].setVisible(i < lives);
-      }
-      // Tint last life red as a warning
+      this.livesCountText.setText(`×${lives}`);
       if (lives === 1) {
-        this.livesIcons[0].setTint(0xff4444);
+        this.livesCountText.setColor(UI.colors.red);
+        this.livesIcon.setTint(UI.hex.red);
       } else {
-        this.livesIcons.forEach((icon) => icon.clearTint());
+        this.livesCountText.setColor(UI.colors.white);
+        this.livesIcon.clearTint();
       }
+      // Keep the icon tucked just left of the count (count width varies with digits)
+      this.livesIcon.setX(this.livesCountText.x - this.livesCountText.width - 4);
     };
-
     this.onProgressChanged = (pct) => {
-      const width = Math.min(pct, 1) * 200;
-      this.progressBar.setSize(width, 6);
+      this.progressPct = pct;
+      this.drawProgress();
     };
-
-    this.onShowMessage = (msg) => {
-      this.showMessage(msg);
-    };
-
-    this.onPowerupChanged = () => {
-      // handled in update
-    };
-
-    this.onTimerChanged = (stageTime, totalTime) => {
+    this.onShowMessage = (msg) => this.showMessage(msg);
+    this.onPowerupChanged = () => {};
+    this.onTimerChanged = (stageTime) => {
       const mins = Math.floor(stageTime / 60);
       const secs = Math.floor(stageTime % 60);
       this.timerText.setText(`${mins}:${String(secs).padStart(2, '0')}`);
     };
-
     this.onZoneChanged = (zone) => {
       if (zone === 'SLOW') {
-        this.zoneText.setText('~ SLOW ZONE ~').setColor('#ddaa33').setAlpha(1);
+        this.setZonePill('~ SLOW ZONE ~', UI.colors.orange);
         if (this.gameScene.audio) this.gameScene.audio.playSfx('sfxWarning', { volume: 0.25 });
       } else if (zone === 'TURBULENT') {
-        this.zoneText.setText('~ TURBULENCE ~').setColor('#6699ff').setAlpha(1);
+        this.setZonePill('~ TURBULENCE ~', UI.colors.cyan);
         if (this.gameScene.audio) this.gameScene.audio.playSfx('sfxWarning', { volume: 0.25 });
       } else {
-        // Fade out when leaving zone
-        this.tweens.add({
-          targets: this.zoneText,
-          alpha: 0,
-          duration: 300,
-        });
+        this.tweens.killTweensOf(this.zonePill);
+        this.tweens.add({ targets: this.zonePill, alpha: 0, duration: 250 });
       }
     };
-
-    gs.events.on('scoreChanged', this.onScoreChanged);
-    gs.events.on('livesChanged', this.onLivesChanged);
-    gs.events.on('progressChanged', this.onProgressChanged);
-    gs.events.on('showMessage', this.onShowMessage);
-    gs.events.on('powerupChanged', this.onPowerupChanged);
-    gs.events.on('timerChanged', this.onTimerChanged);
-    gs.events.on('zoneChanged', this.onZoneChanged);
+    this.onComboChanged = (combo) => this.drawCombo(combo);
 
     this.onBossStart = (data) => {
-      this.bossInfo = { ...data, hp: data.maxHp, phase: 1 };
-      this.bossText.setAlpha(1);
+      this.bossInfo = { ...data, hp: data.maxHp, phase: 1, phases: data.phases || 3 };
+      this.setBossMode(true);
       this.drawBossBar();
       this.showMessage(data.name);
     };
     this.onBossHpChanged = (data) => {
       if (!this.bossInfo) return;
       this.bossInfo.hp = data.hp;
-      this.bossInfo.phase = data.phase;
+      if (data.maxHp) this.bossInfo.maxHp = data.maxHp;
+      if (data.phase) this.bossInfo.phase = data.phase;
       this.drawBossBar();
     };
     this.onBossPhaseChanged = (phase) => {
@@ -200,30 +193,22 @@ export class HudScene extends Phaser.Scene {
     this.onBossDefeated = () => {
       this.bossInfo = null;
       this.bossBar.clear();
-      this.bossText.setAlpha(0);
+      this.setBossMode(false);
     };
 
-    this.onComboChanged = (combo) => {
-      if (combo > 1) {
-        this.comboText.setText(`COMBO x${combo}`).setAlpha(1);
-        this.comboBar.clear();
-        this.comboBar.fillStyle(0x333333, 0.7);
-        this.comboBar.fillRect(GAME_WIDTH - 110, 96, 100, 5);
-        this.comboBar.fillStyle(0xffaa33, 0.95);
-        this.comboBar.fillRect(GAME_WIDTH - 110, 96, Math.min(100, combo * 10), 5);
-      } else {
-        this.comboText.setAlpha(0);
-        this.comboBar.clear();
-      }
-    };
+    gs.events.on('scoreChanged', this.onScoreChanged);
+    gs.events.on('livesChanged', this.onLivesChanged);
+    gs.events.on('progressChanged', this.onProgressChanged);
+    gs.events.on('showMessage', this.onShowMessage);
+    gs.events.on('powerupChanged', this.onPowerupChanged);
+    gs.events.on('timerChanged', this.onTimerChanged);
+    gs.events.on('zoneChanged', this.onZoneChanged);
     gs.events.on('comboChanged', this.onComboChanged);
-
     gs.events.on('bossStart', this.onBossStart);
     gs.events.on('bossHpChanged', this.onBossHpChanged);
     gs.events.on('bossPhaseChanged', this.onBossPhaseChanged);
     gs.events.on('bossDefeated', this.onBossDefeated);
 
-    // Clean up listeners on GameScene's emitter when HudScene shuts down
     this.events.once('shutdown', () => {
       gs.events.off('scoreChanged', this.onScoreChanged);
       gs.events.off('livesChanged', this.onLivesChanged);
@@ -239,45 +224,202 @@ export class HudScene extends Phaser.Scene {
       gs.events.off('bossDefeated', this.onBossDefeated);
     });
 
-    // Set initial lives display
-    if (gs.lives !== undefined) {
-      this.onLivesChanged(gs.lives);
-    }
+    // Sync initial values (the launch payload may already carry a score/lives)
+    if (gs.score !== undefined) this.onScoreChanged(gs.score);
+    if (gs.lives !== undefined) this.onLivesChanged(gs.lives);
+    this.updateStars(evaluateStage(gs.stageStats || {}, stage, 0).stars);
 
-    // Stage entrance animation + intro card (best stars / time / par)
-    this.showMessage(stage.name);
+    // One intro element only: the stage card (no duplicate centre message).
     this.showStageIntro(stage);
   }
 
-  /** Brief card showing the stage's saved best rating and par time. */
+  // --- HUD drawing helpers ---------------------------------------------
+
+  drawProgress() {
+    const g = this.progressG;
+    g.clear();
+    const x = CX - 100;
+    const y = 39;
+    const w = 200;
+    const h = 5;
+    const pct = Phaser.Math.Clamp(this.progressPct || 0, 0, 1);
+
+    g.fillStyle(UI.hex.bgDeep, 0.9);
+    g.fillRoundedRect(x - 1, y - 1, w + 2, h + 2, 3);
+    g.fillStyle(UI.hex.raised, 1);
+    g.fillRoundedRect(x, y, w, h, 2);
+    if (pct > 0) {
+      g.fillStyle(UI.hex.green, 1);
+      g.fillRoundedRect(x, y, Math.max(3, w * pct), h, 2);
+    }
+  }
+
+  updateStars(stars) {
+    const clamped = Math.max(0, Math.min(3, stars));
+    if (clamped === this.currentStarCount) return;
+    this.currentStarCount = clamped;
+    this.starIcons.forEach((star, i) => {
+      const earned = i < clamped;
+      star.setTexture(earned ? 'starFull' : 'starEmpty');
+      star.setAlpha(earned ? 1 : 0.4);
+    });
+  }
+
+  drawCombo(combo) {
+    if (combo > 1) {
+      this.comboChip.setVisible(true);
+      this.comboText.setText(`COMBO ×${combo}`);
+      const g = this.comboBg;
+      g.clear();
+      drawPanel(g, {
+        x: 0, y: 0, w: 128, h: CHIP_H, radius: 6,
+        fill: UI.hex.bgDeep, fillAlpha: 0.82,
+        stroke: UI.hex.orange, strokeAlpha: 0.55,
+      });
+      const fill = Math.min(1, combo * 0.1);
+      g.fillStyle(UI.hex.orange, 0.95);
+      g.fillRect(4, CHIP_H - 3, 120 * fill, 2);
+    } else {
+      this.comboChip.setVisible(false);
+    }
+  }
+
+  drawChip(chip, remaining, elapsed) {
+    const { bg, cfg } = chip;
+    const pct = Phaser.Math.Clamp(remaining, 0, 1);
+    bg.clear();
+    drawPanel(bg, {
+      x: 0, y: 0, w: CHIP_W, h: CHIP_H, radius: 6,
+      fill: UI.hex.bgDeep, fillAlpha: 0.82,
+    });
+    // Remaining-time wash + thin timer bar in the powerup's colour
+    bg.fillStyle(cfg.color, 0.22);
+    bg.fillRoundedRect(0, 0, Math.max(8, CHIP_W * pct), CHIP_H, 6);
+    drawPanel(bg, {
+      x: 0.5, y: 0.5, w: CHIP_W - 1, h: CHIP_H - 1, radius: 6,
+      stroke: cfg.color, strokeAlpha: 0.55,
+    });
+    bg.fillStyle(cfg.color, 0.95);
+    bg.fillRect(4, CHIP_H - 3, Math.max(0, (CHIP_W - 8) * pct), 2);
+    // Flash gently in the last 20%
+    chip.container.setAlpha(pct < 0.2 ? 0.6 + Math.sin(elapsed * 0.01) * 0.25 : 1);
+  }
+
+  setZonePill(text, color) {
+    this.zoneText.setText(text).setColor(color);
+    const w = this.zoneText.width + 32;
+    const h = 28;
+    this.zoneBg.clear();
+    drawPanel(this.zoneBg, {
+      x: -w / 2, y: -h / 2, w, h, radius: 14,
+      fill: UI.hex.bgDeep, fillAlpha: 0.82,
+      stroke: Phaser.Display.Color.HexStringToColor(color).color, strokeAlpha: 0.5,
+    });
+    this.tweens.killTweensOf(this.zonePill);
+    this.zonePill.setAlpha(1);
+  }
+
+  setBossMode(on) {
+    this.stageText.setVisible(!on);
+    this.starIcons.forEach((star) => star.setVisible(!on));
+    this.progressG.setVisible(!on);
+    this.bossName.setVisible(on);
+    this.bossPhaseText.setVisible(on);
+    this.bossBar.setVisible(on);
+  }
+
+  drawBossBar() {
+    if (!this.bossInfo) return;
+    const g = this.bossBar;
+    g.clear();
+    const { hp, maxHp, phases = 3, phase = 1 } = this.bossInfo;
+    const x = BOSS_X;
+    const y = BOSS_Y;
+    const w = BOSS_W;
+    const h = BOSS_H;
+
+    g.fillStyle(UI.hex.bgDeep, 0.95);
+    g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 5);
+    g.fillStyle(UI.hex.raised, 1);
+    g.fillRoundedRect(x, y, w, h, 3);
+
+    const ratio = Phaser.Math.Clamp(maxHp > 0 ? hp / maxHp : 0, 0, 1);
+    const fillW = w * ratio;
+    const colors = [UI.hex.red, UI.hex.orange, UI.hex.gold];
+    const color = colors[Math.min(phases, Math.max(1, phase)) - 1] || UI.hex.red;
+    if (fillW > 0.5) {
+      g.fillStyle(color, 1);
+      g.fillRoundedRect(x, y, Math.max(3, fillW), h, 3);
+    }
+
+    // Phase notches (one continuous bar, not separate segments)
+    for (let i = 1; i < phases; i++) {
+      const nx = Math.round(x + (w * i) / phases);
+      g.fillStyle(UI.hex.bgDeep, 0.95);
+      g.fillRect(nx - 1, y, 2, h);
+    }
+
+    g.lineStyle(1, 0xffffff, 0.22);
+    g.strokeRoundedRect(x, y, w, h, 3);
+
+    this.bossName.setText(this.bossInfo.name || '');
+    this.bossPhaseText.setText(`PHASE ${phase}/${phases}`);
+  }
+
+  // --- Intro card -------------------------------------------------------
+
+  /** Brief card showing the stage name, saved best rating/time and par. */
   showStageIntro(stage) {
     const rec = this.save ? this.save.getStageRecord(this.currentStage)
       : { stars: 0, bestTime: null };
     const par = stage.parTime || 90;
+    const n = this.currentStage + 1;
+    const w = 320;
+    const h = 116;
+    const restY = 150;
 
-    const card = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT * 0.2);
-    const bg = this.add.rectangle(0, 18, 360, 92, 0x000000, 0.65)
-      .setStrokeStyle(1, 0xffff88, 0.5);
-    const title = this.add.text(0, -14, `STAGE ${this.currentStage + 1} — ${stage.name}`,
-      headerStyle(16, '#ffff88')
-    ).setOrigin(0.5);
-    const best = this.add.text(0, 12,
-      `BEST  ${starString(rec.stars)}   ${rec.bestTime ? this.formatTime(rec.bestTime) : '--:--'}`,
-      valueStyle(13, '#88ffaa')
-    ).setOrigin(0.5);
-    const parText = this.add.text(0, 38, `PAR  ${this.formatTime(par)}`,
-      bodyStyle(11)
-    ).setOrigin(0.5);
+    const card = this.add.container(CX, restY - 24).setDepth(20).setAlpha(0);
+    const panel = this.add.graphics();
+    drawPanel(panel, {
+      x: -w / 2, y: -h / 2, w, h, radius: UI.radius.lg,
+      fill: UI.hex.bgDeep, fillAlpha: 0.88,
+      stroke: UI.hex.gold, strokeAlpha: 0.45,
+      highlight: true,
+    });
+    panel.lineStyle(1, 0xffffff, 0.10);
+    panel.lineBetween(-w / 2 + 20, 2, w / 2 - 20, 2);
 
-    const restY = GAME_HEIGHT * 0.2;
-    card.add([bg, title, best, parText]).setY(restY - 90).setAlpha(0);
+    const kicker = this.add.text(0, -h / 2 + 16, `STAGE ${n}`, headerStyle(12, UI.colors.gold))
+      .setOrigin(0.5);
+    const title = this.add.text(0, -h / 2 + 40, stage.name, headerStyle(18, UI.colors.white))
+      .setOrigin(0.5);
+
+    const rowY = -h / 2 + 80;
+    const bestLabel = this.add.text(-w / 2 + 22, rowY, 'BEST', bodyStyle(12, UI.colors.muted))
+      .setOrigin(0, 0.5);
+    const starStartX = -w / 2 + 68;
+    const stars = [];
+    for (let i = 0; i < 3; i++) {
+      const earned = i < (rec.stars || 0);
+      const star = this.add.image(starStartX + i * 15, rowY, earned ? 'starFull' : 'starEmpty')
+        .setScale(0.3).setAlpha(earned ? 1 : 0.35);
+      stars.push(star);
+    }
+    const bestTime = this.add.text(starStartX + 3 * 15 + 8, rowY,
+      rec.bestTime ? this.formatTime(rec.bestTime) : '--:--',
+      valueStyle(13, UI.colors.white)).setOrigin(0, 0.5);
+    const parText = this.add.text(w / 2 - 22, rowY, `PAR ${this.formatTime(par)}`,
+      bodyStyle(12, UI.colors.secondary)).setOrigin(1, 0.5);
+
+    card.add([panel, kicker, title, bestLabel, ...stars, bestTime, parText]);
+
     this.tweens.add({
       targets: card,
       y: restY,
       alpha: 1,
       duration: 450,
       ease: 'Back.easeOut',
-      hold: 1600,
+      hold: 1500,
       yoyo: true,
       onComplete: () => card.destroy(),
     });
@@ -289,101 +431,66 @@ export class HudScene extends Phaser.Scene {
     return `${mins}:${String(secs).padStart(2, '0')}`;
   }
 
-  drawBossBar() {
-    if (!this.bossInfo) return;
-    const g = this.bossBar;
-    g.clear();
-    const w = 300;
-    const h = 12;
-    const x = (GAME_WIDTH - w) / 2;
-    const y = 104;
-    const phases = this.bossInfo.phases || 3;
-    const segW = w / phases;
-    const ratio = Math.max(0, Math.min(1, this.bossInfo.hp / this.bossInfo.maxHp));
-    const colors = [0xff4444, 0xffaa44, 0xffff44];
-
-    g.fillStyle(0x000000, 0.6);
-    g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 3);
-
-    for (let i = 0; i < phases; i++) {
-      const fill = Math.max(0, Math.min(1, (ratio - i / phases) * phases));
-      g.fillStyle(0x333333, 0.9);
-      g.fillRect(x + i * segW + 1, y, segW - 2, h);
-      if (fill > 0) {
-        g.fillStyle(colors[i] || colors[colors.length - 1], 0.95);
-        g.fillRect(x + i * segW + 1, y, (segW - 2) * fill, h);
-      }
-    }
-
-    this.bossText.setText(`${this.bossInfo.name}  PHASE ${this.bossInfo.phase}/${phases}`);
-  }
+  // --- Toast messages ---------------------------------------------------
 
   showMessage(text) {
-    this.messageText.setText(text).setAlpha(1);
-    this.tweens.killTweensOf(this.messageText);
+    this.messageText.setText(text);
+    const w = Math.min(GAME_WIDTH - 32, this.messageText.width + 36);
+    const h = this.messageText.height + 16;
+    this.messageBg.clear();
+    drawPanel(this.messageBg, {
+      x: -w / 2, y: -h / 2, w, h, radius: 10,
+      fill: UI.hex.bgDeep, fillAlpha: 0.8,
+      stroke: UI.hex.gold, strokeAlpha: 0.35,
+    });
+    this.tweens.killTweensOf(this.messageToast);
+    this.messageToast.setAlpha(0).setY(222);
     this.tweens.add({
-      targets: this.messageText,
-      alpha: 0,
-      y: GAME_HEIGHT * 0.3,
-      duration: 2000,
+      targets: this.messageToast,
+      alpha: 1,
+      y: 214,
+      duration: 140,
       ease: 'Power2',
+      hold: 1100,
+      yoyo: true,
       onComplete: () => {
-        this.messageText.setY(GAME_HEIGHT * 0.35);
+        this.messageToast.setAlpha(0).setY(222);
       },
     });
   }
 
+  // --- Per-frame --------------------------------------------------------
+
   update(time, delta) {
     const gs = this.gameScene;
     if (!gs.player) return;
-
     const player = gs.player;
 
-    // Live rating progress (throttled — evaluation is cheap but not needed every frame)
+    // Live star rating (throttled)
     this.ratingTimer += delta;
     if (this.ratingTimer >= 300 && gs.stageStats && gs.stageConfig) {
       this.ratingTimer = 0;
       const rating = evaluateStage(gs.stageStats, gs.stageConfig, gs.realStageTime);
-      this.starText.setText(`★ POWER  ${rating.points}/${rating.star3}`);
-      this.starHintText.setText(nextStarText(rating));
+      this.updateStars(rating.stars);
     }
 
-    // Update powerup timer bars, stacking only the active ones
+    // Active powerup chips, stacked compactly under the HUD
     let visible = 0;
-    for (const key of Object.keys(this.powerupBars)) {
-      const bar = this.powerupBars[key];
-      const isActive = player.powerups[key];
-
-      if (isActive && player.powerupTimers[key]) {
-        const timer = player.powerupTimers[key];
+    for (const key of Object.keys(this.powerupChips)) {
+      const chip = this.powerupChips[key];
+      const timer = player.powerupTimers[key];
+      if (player.powerups[key] && timer) {
         const elapsed = timer.getElapsed();
-        const total = timer.delay;
-        const remaining = Math.max(0, 1 - elapsed / total);
-        const y = BAR_TOP + visible * BAR_SPACING;
-
-        bar.label.setY(y).setAlpha(1);
-        bar.bg.setY(y).setAlpha(0.6);
-        bar.fill.setY(y).setAlpha(0.9);
-        bar.fill.setSize(BAR_WIDTH * remaining, BAR_HEIGHT);
-
-        // Flash when almost expired (last 20%)
-        if (remaining < 0.2) {
-          bar.fill.setAlpha(Math.sin(elapsed * 0.01) * 0.4 + 0.5);
-        }
-
-        bar.active = true;
+        const remaining = Math.max(0, 1 - elapsed / timer.delay);
+        chip.container.setVisible(true);
+        chip.container.setY(CHIPS_TOP + visible * (CHIP_H + CHIP_GAP));
+        this.drawChip(chip, remaining, elapsed);
+        chip.active = true;
         visible++;
-      } else if (bar.active) {
-        // Just expired — hide
-        bar.label.setAlpha(0);
-        bar.bg.setAlpha(0);
-        bar.fill.setAlpha(0);
-        bar.active = false;
+      } else if (chip.active) {
+        chip.container.setVisible(false);
+        chip.active = false;
       }
     }
-
-    // Resize/show the panel to fit the visible bars
-    this.powerupBarsBg.setSize(140, Math.max(1, visible) * BAR_SPACING + 4);
-    this.powerupBarsBg.setAlpha(visible > 0 ? 1 : 0);
   }
 }

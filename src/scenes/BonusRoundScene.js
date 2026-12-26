@@ -152,7 +152,7 @@ export class BonusRoundScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', this.skipScene, this);
     createPillButton(this, {
       x: GAME_WIDTH / 2, y: GAME_HEIGHT - 24,
-      label: 'CONTINUE', icon: 'close', width: 96, height: 30,
+      label: 'CONTINUE', icon: 'close', width: 124, height: 34, fontSize: 13,
       onPress: this.skipScene,
     });
 

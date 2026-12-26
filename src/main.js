@@ -15,7 +15,11 @@ const config = {
   type: Phaser.AUTO,
   width: GAME_WIDTH,
   height: GAME_HEIGHT,
-  backgroundColor: '#1a0a2e',
+  backgroundColor: '#140a24',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
   input: {
     activePointers: 3,  // support simultaneous joystick + fire button
   },

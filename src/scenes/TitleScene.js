@@ -1,5 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS, STAGES } from '../config.js';
 import { startRun } from '../utils/RunState.js';
+import { UI } from '../utils/UiStyle.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -210,18 +211,9 @@ export class TitleScene extends Phaser.Scene {
     this.card.add(this.cardHighlight);
 
     this.charName = this.add.text(0, -cardH / 2 + 24, '', {
-      fontSize: '40px',
-      fontFamily: 'Oswald',
+      fontSize: '32px',
+      fontFamily: UI.fonts.display,
       color: '#ffff88',
-      // stroke: '#000000',
-      // strokeThickness: 4,
-      // shadow: {
-      //   offsetX: -10,
-      //   offsetY: -10,
-      //   color: '#ffffff',
-      //   blur: 0,
-      //   fill: true,
-      // },
     }).setOrigin(0.5);
     this.card.add(this.charName.setDepth(2));
 
@@ -263,8 +255,8 @@ export class TitleScene extends Phaser.Scene {
     // Description
     this.charDesc = this.add.text(0, -cardH / 2 + 276, '', {
       fontSize: '12px',
-      fontFamily: 'monospace',
-      color: '#cccccc',
+      fontFamily: UI.fonts.body,
+      color: UI.colors.secondary,
       wordWrap: { width: cardW - 40 },
       align: 'center',
     }).setOrigin(0.5);
@@ -279,9 +271,9 @@ export class TitleScene extends Phaser.Scene {
 
     statLabels.forEach((label, i) => {
       const t = this.add.text(-cardW / 2 + 25, statsLocalY + i * 24, label, {
-        fontSize: '11px',
-        fontFamily: 'monospace',
-        color: '#bbbbbb',
+        fontSize: '12px',
+        fontFamily: UI.fonts.body,
+        color: UI.colors.secondary,
       }).setOrigin(0, 0.5);
       this.card.add(t);
     });
@@ -291,17 +283,17 @@ export class TitleScene extends Phaser.Scene {
 
     // Quote attribution
     this.charQuoteAttribution = this.add.text(-cardW / 2 + 25, statsLocalY + 5 * 24 + 8, 'Sir Swimsworth says:', {
-      fontSize: '11px',
-      fontFamily: 'monospace',
+      fontSize: '12px',
+      fontFamily: UI.fonts.body,
       fontStyle: 'bold',
-      color: '#ffffff',
+      color: UI.colors.white,
     }).setOrigin(0, 0.5);
     this.card.add(this.charQuoteAttribution);
 
     // Quote
     this.charQuote = this.add.text(0, statsLocalY + 5 * 24 + 30, '', {
       fontSize: '13px',
-      fontFamily: 'monospace',
+      fontFamily: UI.fonts.body,
       fontStyle: 'italic',
       color: '#dff307',
       wordWrap: { width: cardW - 40 },
