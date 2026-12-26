@@ -24,6 +24,7 @@ import { Player } from '../entities/Player.js';
 import { Bullet } from '../entities/Bullet.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { getRunState, patchRunState } from '../utils/RunState.js';
+import { createPillButton } from '../utils/UiControls.js';
 
 export class BonusRoundScene extends Phaser.Scene {
   constructor() {
@@ -137,12 +138,6 @@ export class BonusRoundScene extends Phaser.Scene {
       color: '#ffffff',
     }).setDepth(10);
 
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 16, 'ESC to skip', {
-      fontSize: '10px',
-      fontFamily: 'monospace',
-      color: '#555555',
-    }).setOrigin(0.5).setDepth(10);
-
     this.add.text(GAME_WIDTH - 10, 8, `x${BONUS_SCORE_MULTIPLIER}`, {
       fontSize: '14px',
       fontFamily: 'Bungee',
@@ -155,6 +150,11 @@ export class BonusRoundScene extends Phaser.Scene {
       this.endBonusRound(false);
     };
     this.input.keyboard.on('keydown-ESC', this.skipScene, this);
+    createPillButton(this, {
+      x: GAME_WIDTH / 2, y: GAME_HEIGHT - 24,
+      label: 'SKIP', icon: 'close', width: 96, height: 30,
+      onPress: this.skipScene,
+    });
 
     this.events.once('shutdown', () => {
       this.input.keyboard.off('keydown-ESC', this.skipScene, this);
@@ -229,7 +229,10 @@ export class BonusRoundScene extends Phaser.Scene {
     turret.disabled = false;
     turret.offsetY = y - wave.y;
 
-    // Bullet vs turret collision
+    // Bullet vs turret collision.
+    // For a Group-vs-Sprite overlap Phaser passes the lone sprite first,
+    // so onBulletHitTurret receives (turret, bullet) regardless of how
+    // the collider was registered.
     this.physics.add.overlap(
       this.playerBullets, turret,
       this.onBulletHitTurret, null, this
@@ -372,8 +375,8 @@ export class BonusRoundScene extends Phaser.Scene {
     this.audio.playSfx('sfxEnemyShoot', { volume: 0.2 });
   }
 
-  onBulletHitTurret(bullet, turret) {
-    if (!bullet.active || !turret.alive) return;
+  onBulletHitTurret(turret, bullet) {
+    if (!turret.active || !bullet.active || !turret.alive) return;
     bullet.kill();
 
     turret.hp--;

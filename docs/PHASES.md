@@ -328,3 +328,7 @@ and final build/package/browser smoke tests. **Roadmap complete.**
 | 5 | "More levels" scope | 8–10 authored stages; defer endless / New Game+ |
 
 Record any decision made in `PROGRESS.md` → "Decisions log" so later models see it.
+
+## 15. Bugs Noticed during gameplay
+1. Transition Challenge:  The gate challenge screens in between levels has an issue.  Bullets do not kill the turrets.
+2. 

@@ -120,21 +120,15 @@ export class TitleScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    // Secondary links (above the main buttons, below the character card)
-    const linkY = btnY - 45;
-    const linkStyle = { fontSize: '12px', fontFamily: 'Bungee', color: '#88ffcc' };
-
-    const optionsLink = this.add.text(GAME_WIDTH / 2 - 80, linkY, 'OPTIONS (O)', linkStyle)
-      .setOrigin(0.5).setInteractive({ useHandCursor: true });
-    optionsLink.on('pointerdown', () => this.scene.start('OptionsScene'));
-    optionsLink.on('pointerover', () => optionsLink.setColor('#ffffff'));
-    optionsLink.on('pointerout', () => optionsLink.setColor('#88ffcc'));
-
-    const stagesLink = this.add.text(GAME_WIDTH / 2 + 80, linkY, 'STAGES (S)', linkStyle)
-      .setOrigin(0.5).setInteractive({ useHandCursor: true });
-    stagesLink.on('pointerdown', () => this.scene.start('StageSelectScene'));
-    stagesLink.on('pointerover', () => stagesLink.setColor('#ffffff'));
-    stagesLink.on('pointerout', () => stagesLink.setColor('#88ffcc'));
+    // Settings gear (top-right) opens a small Options / Stages menu.
+    // O and S stay as direct keyboard shortcuts for those scenes.
+    this.menu = null;
+    this.gear = this.add.image(GAME_WIDTH - 30, 30, 'gear')
+      .setInteractive({ useHandCursor: true });
+    this.gear.on('pointerdown', () => this.toggleMenu());
+    this.gear.on('pointerover', () => this.gear.setAlpha(0.7));
+    this.gear.on('pointerout', () => this.gear.setAlpha(1));
+    this.gearRect = new Phaser.Geom.Rectangle(this.gear.x - 16, this.gear.y - 16, 32, 32);
 
     // Start title music
     if (this.audio) this.audio.playMusic('title');
@@ -149,10 +143,18 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-RIGHT', this.nextChar, this);
     this.input.keyboard.on('keydown-A', this.prevChar, this);
     this.input.keyboard.on('keydown-D', this.nextChar, this);
+    this.input.keyboard.on('keydown-ESC', this.closeMenu, this);
 
     // Swipe detection for mobile character cycling
     this.swipeStartX = null;
     this.input.on('pointerdown', (pointer) => {
+      // A click outside the open settings menu just dismisses it.
+      if (this.menu) {
+        const inMenu = Phaser.Geom.Rectangle.Contains(this.menuRect, pointer.x, pointer.y);
+        const inGear = Phaser.Geom.Rectangle.Contains(this.gearRect, pointer.x, pointer.y);
+        if (!inMenu && !inGear) this.closeMenu();
+        return;
+      }
       if (pointer.y >= 130 && pointer.y <= 620) {
         this.swipeStartX = pointer.x;
       }
@@ -178,6 +180,7 @@ export class TitleScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-RIGHT', this.nextChar, this);
       this.input.keyboard.off('keydown-A', this.prevChar, this);
       this.input.keyboard.off('keydown-D', this.nextChar, this);
+      this.input.keyboard.off('keydown-ESC', this.closeMenu, this);
       this.input.off('pointerdown');
       this.input.off('pointerup');
     });
@@ -449,6 +452,59 @@ export class TitleScene extends Phaser.Scene {
 
   showStageSelect() {
     this.scene.start('StageSelectScene');
+  }
+
+  // --- Settings menu (gear button) ---
+
+  toggleMenu() {
+    if (this.menu) this.closeMenu();
+    else this.openMenu();
+  }
+
+  openMenu() {
+    if (this.menu) return;
+    this.gear.setTexture('closeIcon'); // gear becomes a cancel button while open
+
+    // Right-aligned under the gear, clear of the subtitle and career-stars line.
+    const x = GAME_WIDTH - 110;
+    const y = 52;
+    const w = 94;
+    const h = 92;
+    this.menuRect = new Phaser.Geom.Rectangle(x, y, w, h);
+
+    const panel = this.add.graphics();
+    panel.fillStyle(0x0a0a1e, 0.96);
+    panel.fillRoundedRect(x, y, w, h, 8);
+    panel.lineStyle(1, 0x88ffcc, 0.7);
+    panel.strokeRoundedRect(x, y, w, h, 8);
+    panel.lineStyle(1, 0x88ffcc, 0.25);
+    panel.lineBetween(x + 10, y + h / 2, x + w - 10, y + h / 2);
+
+    // Wide invisible zones give each row a comfortable tap target on mobile.
+    const row = (label, cy, target) => {
+      const zone = this.add.zone(x + w / 2, cy, w - 12, h / 2 - 4)
+        .setInteractive({ useHandCursor: true });
+      const text = this.add.text(x + w / 2, cy, label, {
+        fontSize: '12px', fontFamily: 'Bungee', color: '#88ffcc',
+      }).setOrigin(0.5);
+      zone.on('pointerdown', () => this.scene.start(target));
+      zone.on('pointerover', () => text.setColor('#ffffff'));
+      zone.on('pointerout', () => text.setColor('#88ffcc'));
+      return [zone, text];
+    };
+
+    this.menu = this.add.container(0, 0, [
+      panel,
+      ...row('OPTIONS', y + h / 4, 'OptionsScene'),
+      ...row('STAGES', y + (h * 3) / 4, 'StageSelectScene'),
+    ]).setDepth(50);
+  }
+
+  closeMenu() {
+    if (!this.menu) return;
+    this.menu.destroy(true);
+    this.menu = null;
+    this.gear.setTexture('gear');
   }
 
   update() {

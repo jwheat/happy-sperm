@@ -1,6 +1,7 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
 import { startRun } from '../utils/RunState.js';
 import { UI, headerStyle } from '../utils/UiStyle.js';
+import { createPillButton } from '../utils/UiControls.js';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -103,26 +104,6 @@ export class GameOverScene extends Phaser.Scene {
     // Local high-score table
     this.displayHighScores(save, 500);
 
-    // Restart prompt
-    const restartText = this.add.text(
-      GAME_WIDTH / 2,
-      625,
-      this.win ? 'Press ENTER to play again' : 'Press ENTER to try again',
-      {
-        fontSize: '16px',
-        fontFamily: 'monospace',
-        color: '#ffff88',
-      }
-    ).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: restartText,
-      alpha: 0.3,
-      duration: 600,
-      yoyo: true,
-      repeat: -1,
-    });
-
     this.handleEnter = () => {
       const ch = CHARACTERS[this.characterId] || CHARACTERS.happy;
       const stage = this.win ? 0 : this.finalStage;
@@ -134,19 +115,40 @@ export class GameOverScene extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown-ENTER', this.handleEnter, this);
     this.input.keyboard.on('keydown-SPACE', this.handleSpace, this);
-    this.input.on('pointerdown', this.handleEnter, this);
 
-    this.add.text(GAME_WIDTH / 2, 665, 'SPACE for title screen', {
-      fontSize: '12px',
-      fontFamily: 'monospace',
-      color: '#888888',
-    }).setOrigin(0.5);
+    // Swim Again button; ENTER remains the keyboard shortcut.
+    this.swimAgainRect = new Phaser.Geom.Rectangle(GAME_WIDTH / 2 - 80, 603, 160, 44);
+    const swimAgainButton = createPillButton(this, {
+      x: GAME_WIDTH / 2, y: 625, label: 'SWIM AGAIN',
+      width: 160, height: 36, color: UI.colors.gold, onPress: this.handleEnter,
+    });
+    this.tweens.add({
+      targets: swimAgainButton,
+      alpha: 0.8,
+      duration: 600,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    // Title button (back arrow); SPACE remains the keyboard shortcut.
+    this.titleRect = new Phaser.Geom.Rectangle(GAME_WIDTH / 2 - 50, 653, 100, 44);
+    createPillButton(this, {
+      x: GAME_WIDTH / 2, y: 675, label: 'TITLE', icon: 'back',
+      width: 100, height: 30, onPress: this.handleSpace,
+    });
+    // Tap anywhere else still restarts, but don't double-fire the buttons.
+    this.handlePointer = (pointer) => {
+      if (Phaser.Geom.Rectangle.Contains(this.titleRect, pointer.x, pointer.y)) return;
+      if (Phaser.Geom.Rectangle.Contains(this.swimAgainRect, pointer.x, pointer.y)) return;
+      this.handleEnter();
+    };
+    this.input.on('pointerdown', this.handlePointer, this);
 
     // Clean up on shutdown
     this.events.once('shutdown', () => {
       this.input.keyboard.off('keydown-ENTER', this.handleEnter, this);
       this.input.keyboard.off('keydown-SPACE', this.handleSpace, this);
-      this.input.off('pointerdown', this.handleEnter, this);
+      this.input.off('pointerdown', this.handlePointer, this);
     });
   }
 

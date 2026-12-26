@@ -675,6 +675,35 @@ export function generateTextures(scene) {
   g.strokePath();
   g.generateTexture('starEmpty', 40, 40);
 
+  // --- Settings gear (title screen menu button) ---
+  // Flat-topped trapezoid teeth give a proper cog silhouette (no rounded "flower").
+  g.clear();
+  g.fillStyle(0x88ffcc, 1);
+  g.lineStyle(1, 0xffffff, 0.35);
+  const teeth = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    [[10.5, -0.38], [15, -0.20], [15, 0.20], [10.5, 0.38]].forEach(([r, off]) => {
+      teeth.push({ x: 16 + Math.cos(a + off) * r, y: 16 + Math.sin(a + off) * r });
+    });
+  }
+  g.fillPoints(teeth, true);
+  g.strokePoints(teeth, true);
+  g.fillStyle(0x1a0a2e, 1);
+  g.fillCircle(16, 16, 4.5);
+  g.generateTexture('gear', 32, 32);
+
+  // --- Close/cancel icon (gear morphs into this while the menu is open) ---
+  g.clear();
+  g.fillStyle(0x88ffcc, 1);
+  g.fillCircle(16, 16, 12);
+  g.fillStyle(0x1a0a2e, 1);
+  g.fillCircle(16, 16, 9);
+  g.lineStyle(3, 0x88ffcc, 1);
+  g.lineBetween(12, 12, 20, 20);
+  g.lineBetween(20, 12, 12, 20);
+  g.generateTexture('closeIcon', 32, 32);
+
   // --- Turret ---
   g.clear();
   g.fillStyle(0x556677, 1);

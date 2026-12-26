@@ -2,6 +2,7 @@ import {
   GAME_WIDTH, GAME_HEIGHT, ENEMY_TYPES, POWERUP_TYPES, STAGES, BOSSES, CHARACTERS,
 } from '../config.js';
 import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
+import { createBackButton } from '../utils/UiControls.js';
 
 export class InstructionsScene extends Phaser.Scene {
   constructor() {
@@ -24,8 +25,8 @@ export class InstructionsScene extends Phaser.Scene {
     const controls = [
       'Arrow Keys / WASD to move  •  SPACE to shoot',
       'SHIFT = character special  •  Move up to scroll faster',
-      'Title: H How To Play  •  O Options  •  S Stages',
-      'Touch: drag to steer, tap FIRE  •  ESC to skip bonus round',
+      'Title: H Help  •  O Options  •  S Stages  •  gear menu',
+      'Touch: drag to steer, tap FIRE  •  BACK/SKIP buttons  •  ESC back',
     ];
     controls.forEach((line, i) => {
       this.add.text(GAME_WIDTH / 2, 84 + i * 16, line, bodyStyle(11)).setOrigin(0.5);
@@ -77,27 +78,15 @@ export class InstructionsScene extends Phaser.Scene {
       `SHIFT specials: ${Object.values(CHARACTERS).map((c) => c.special).join(' • ')}`,
       bodyStyle(9)).setOrigin(0.5);
 
-    // Back prompt
-    const backText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 35,
-      'Press any key to return', { ...bodyStyle(14), color: '#ffff88' }).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: backText,
-      alpha: 0.3,
-      duration: 600,
-      yoyo: true,
-      repeat: -1,
-    });
-
+    // Back button (ESC stays as the keyboard shortcut)
     this.goBack = () => {
       this.scene.start('TitleScene');
     };
-    this.input.keyboard.on('keydown', this.goBack, this);
-    this.input.on('pointerdown', this.goBack, this);
+    createBackButton(this, this.goBack);
+    this.input.keyboard.on('keydown-ESC', this.goBack, this);
 
     this.events.once('shutdown', () => {
-      this.input.keyboard.off('keydown', this.goBack, this);
-      this.input.off('pointerdown', this.goBack, this);
+      this.input.keyboard.off('keydown-ESC', this.goBack, this);
     });
   }
 }

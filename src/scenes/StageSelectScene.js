@@ -1,5 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, CHARACTERS } from '../config.js';
 import { getRunState, startRun } from '../utils/RunState.js';
+import { createBackButton } from '../utils/UiControls.js';
 
 const ROW_START = 160;
 const ROW_GAP = 78;
@@ -51,10 +52,7 @@ export class StageSelectScene extends Phaser.Scene {
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     next.on('pointerdown', () => this.changePage(1));
 
-    const back = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 40, 'Tap here or press ESC to go back', {
-      fontSize: '13px', fontFamily: 'monospace', color: '#ffff88',
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', this.goBack, this);
+    createBackButton(this, () => this.goBack());
 
     this.input.keyboard.on('keydown-UP', this.prevRow, this);
     this.input.keyboard.on('keydown-DOWN', this.nextRow, this);

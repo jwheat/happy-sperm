@@ -72,10 +72,14 @@ Builds and creates `happy-sperm-<version>.zip` in the repo root, ready for uploa
 | SPACE | Shoot |
 | SHIFT | Character special (ZIP: Hyper Swim, TANK: Wall Breaker; others are passive) |
 | Move toward the top of the screen | Scroll faster (score/speed bonus) |
-| ENTER / SPACE | Start game, continue past a stage-clear screen, restart after game over |
+| ENTER / SPACE | Start game, continue past a stage-clear screen, restart after game over (SPACE → title) |
+| Gear (top-right of title) | Open the settings menu: Options / Stages (becomes an X to close) |
+| BACK button (top-left) | Return to the previous screen on Instructions / Options / Stage Select |
+| SKIP / TITLE buttons | Cancel a bonus round / return to the title from game over |
 | H | How To Play (from the title screen) |
-| O | Options (from the title screen) |
-| S | Stage select (from the title screen) |
+| O | Options directly (shortcut from the title screen) |
+| S | Stage select directly (shortcut from the title screen) |
+| ESC | Close the settings menu, go back, or skip a bonus round (keyboard shortcut) |
 | Arrow keys / A, D | Cycle characters on the title screen; navigate menus and stage select |
 | ESC | Back from Options / Stage Select; skip a bonus round |
 | Touch | Drag the on-screen joystick to steer, tap FIRE to shoot, tap buttons/links for menus |
@@ -138,6 +142,7 @@ src/
     StageTheme.js       # Per-stage palette / background / parallax / walls
     Fx.js               # Shared visual feedback helpers
     UiStyle.js          # Shared UI colors / fonts / text styles
+    UiControls.js       # Shared back / cancel pill buttons
   images/               # 3 character-select PNG sprite sheets
 docs/                   # PHASES.md, PROGRESS.md, reports/ (handoff docs)
 dist/                   # Production build output (npm run build)

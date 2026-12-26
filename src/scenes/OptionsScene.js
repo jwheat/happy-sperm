@@ -1,4 +1,5 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../config.js';
+import { createBackButton } from '../utils/UiControls.js';
 
 const ROW_START = 150;
 const ROW_GAP = 62;
@@ -48,12 +49,7 @@ export class OptionsScene extends Phaser.Scene {
     resetText.on('pointerover', () => resetText.setColor('#ffcccc'));
     resetText.on('pointerout', () => resetText.setColor('#ff8888'));
 
-    const back = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 45, 'Tap or press ESC to go back', {
-      fontSize: '14px', fontFamily: 'monospace', color: '#ffff88',
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', this.goBack, this);
-
-    this.tweens.add({ targets: back, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
+    createBackButton(this, () => this.goBack());
 
     this.selector = this.add.graphics();
     this.refresh();
