@@ -8,6 +8,7 @@ const BAR_W = 200;
 const BAR_H = 10;
 const SELECT_W = 400;
 const SELECT_H = 48;
+const SELECT_TOP_PAD = 5; // clears the row labels, ~2px of visible padding
 
 export class OptionsScene extends Phaser.Scene {
   constructor() {
@@ -187,7 +188,11 @@ export class OptionsScene extends Phaser.Scene {
     this.selector.clear();
     this.selector.lineStyle(2, 0xffff88, 0.8);
     this.selector.strokeRoundedRect(
-      (GAME_WIDTH - SELECT_W) / 2, this.rows[this.selected].y - 26, SELECT_W, SELECT_H, 8
+      (GAME_WIDTH - SELECT_W) / 2,
+      this.rows[this.selected].y - 26 - SELECT_TOP_PAD,
+      SELECT_W,
+      SELECT_H + SELECT_TOP_PAD,
+      8
     );
   }
 
