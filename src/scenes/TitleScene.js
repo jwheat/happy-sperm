@@ -2,6 +2,7 @@ import { GAME_WIDTH, GAME_HEIGHT, CHARACTERS, CHARACTER_IDS, STAGES } from '../c
 import { startRun } from '../utils/RunState.js';
 import { UI, headerStyle, valueStyle, bodyStyle, cssColor } from '../utils/UiStyle.js';
 import { createPillButton, drawPanel, fadeInScene, transitionTo } from '../utils/UiControls.js';
+import { createTitleLogo } from '../ui/TitleLogo.js';
 
 const CX = GAME_WIDTH / 2;
 const CARD_W = 340;
@@ -24,11 +25,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0, 0);
 
     // Logo + tagline
-    this.add.text(CX, 50, 'HAPPY SPERM', {
-      fontSize: '46px',
-      fontFamily: UI.fonts.logo,
-      color: UI.colors.white,
-    }).setOrigin(0.5);
+    createTitleLogo(this, { x: CX, y: 50 });
 
     this.add.text(CX, 88, 'SWIM.  FIGHT.  FERTILIZE.', headerStyle(15, UI.colors.pink))
       .setOrigin(0.5);

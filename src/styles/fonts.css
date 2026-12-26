@@ -26,11 +26,3 @@
   font-display: swap;
   src: url('../assets/fonts/fredoka-latin.woff2') format('woff2');
 }
-
-@font-face {
-  font-family: 'Rubik Wet Paint';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('../assets/fonts/rubik-wet-paint-latin.woff2') format('woff2');
-}

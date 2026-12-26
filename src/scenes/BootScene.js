@@ -46,7 +46,7 @@ export class BootScene extends Phaser.Scene {
       document.fonts.load('400 16px "Fredoka"'),
       document.fonts.load('500 16px "Fredoka"'),
       document.fonts.load('600 16px "Fredoka"'),
-      document.fonts.load('16px "Rubik Wet Paint"'),
+      document.fonts.load('700 16px "Fredoka"'),
     ]).catch(() => {
       // If fonts fail to load, continue anyway with fallback fonts
       console.warn('Some Google Fonts failed to load, using fallbacks');

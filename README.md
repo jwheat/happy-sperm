@@ -111,7 +111,7 @@ vite.config.js          # Vite config
 src/
   main.js               # Phaser game config & entry point
   config.js             # Game constants, STAGES, BOSSES, enemy/powerup/character defs, music cues
-  styles/fonts.css      # Self-hosted @font-face (Bungee, Audiowide, Fredoka, Rubik Wet Paint)
+  styles/fonts.css      # Self-hosted @font-face (Bungee, Audiowide, Fredoka)
   assets/fonts/         # Latin woff2 subsets
   scenes/
     BootScene.js        # Procedural texture/sound generation & global services
@@ -132,6 +132,7 @@ src/
     Collectible.js      # Pooled pickups (with glow)
     DebrisCloud.js      # Environmental hazard zones
   ui/
+    TitleLogo.js        # Glossy "Bubbly" title wordmark (Canvas2D, supersampled)
     TouchControls.js    # Mobile joystick & fire button
   utils/
     TextureGenerator.js # Background tiles, ambient FX + animation registration

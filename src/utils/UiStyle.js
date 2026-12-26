@@ -5,15 +5,13 @@
  * Type roles:
  *   Bungee      display / headings / labels / buttons
  *   Audiowide   numerals / scores / timers / stat values
- *   Fredoka     body / helper text / descriptions
- *   Rubik Wet Paint  logo wordmark only
+ *   Fredoka     body / helper text / descriptions / title wordmark
  */
 export const UI = {
   fonts: {
     display: 'Bungee',
     numerics: 'Audiowide',
     body: 'Fredoka',
-    logo: '"Rubik Wet Paint"',
   },
 
   // CSS colors (Text styles, strokes passed as strings)
