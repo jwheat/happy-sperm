@@ -287,10 +287,10 @@ export class TitleScene extends Phaser.Scene {
     this.cardBg.fillStyle(0x120a24, 0.96);
     this.cardBg.fillRoundedRect(-w / 2, top, w, h, 16);
 
-    // Full-bleed black portrait band (the sprite sheet frames are near-black
-    // at the edges, so the illustrated art blends without a visible seam)
+    // Black header + portrait window (everything above the divider). This
+    // blends the icon tile and the edge-faded portraits into one dark block.
     this.cardBg.fillStyle(0x000000, 1);
-    this.cardBg.fillRect(-w / 2, top + 50, w, 186);
+    this.cardBg.fillRoundedRect(-w / 2, top, w, 236, { tl: 16, tr: 16, bl: 0, br: 0 });
 
     // Border in the character's colour
     this.cardBorder.clear();

@@ -124,6 +124,8 @@ smoke tests passed. No further phases remain.
 
 | 2026-12-26 | **Character-select layering + band fix (user follow-up).** Moving portraits up in the previous fix let their opaque 320×223 frame backdrops cross above the black band into the header and render over the name for Zip/Tank. `TitleScene.js` now builds per-character cropped, edge-faded portrait textures (`portrait_<id>`) from the sheet — cropped vertically around each character's artwork (+10px pad, 6px alpha fade on all four edges) and anchored at a fixed top inside the black band (`y=-178`, bob +4px) so the band/header stay clean and every character has the same gap under the name. Header layering fixed: portrait sprite is added first; character icon + name are added last and brought to top, so the logo + name always render above the character graphic. Verified with zoomed screenshots of all five characters. |
 
+| 2026-12-26 | **Character-select header background (user follow-up).** The header behind the character icon + name now uses the same black window as the portrait band (rounded top corners, spanning from the card top down to the divider) instead of the purple card surface, so the whole area above the divider reads as one dark block and the icon tile blends into it. Verified with zoomed captures (Happy/Lucky etc.); `dist` + zip rebuilt. |
+
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
 ## Decisions log
