@@ -10,14 +10,20 @@ const CARD_H = 460;
 const CARD_CY = 366;
 
 // Per-character portrait tuning (measured from the 320×223 sheet frames):
-// dx / dy are card-local offsets (px) that centre each character's visible
-// artwork in the card and give every character the same gap under the name.
+//  * dx centres each character's visible artwork horizontally in the card.
+//  * top / bottom are the visible artwork's bounding rows inside the sheet
+//    frame; portraits are cropped to those rows (plus padding) and edge-faded
+//    so they float inside the black band with a uniform gap under the name.
+const PORTRAIT_PAD = 10;     // source px kept around the artwork
+const PORTRAIT_FADE = 6;     // source px alpha fade at the cropped edges
+const PORTRAIT_SCALE = 0.78; // displayed scale of the 320px sheet frames
+const PORTRAIT_TOP = -178;   // card-local y of the cropped frame top (band starts -180)
 const CHARACTER_LAYOUT = {
-  happy:    { dx: -22, dy: -11 },
-  zip:      { dx: -12, dy: -25 },
-  tank:     { dx: -14, dy: -21 },
-  brainiac: { dx: -4,  dy: -8 },
-  lucky:    { dx: -6,  dy: -3 },
+  happy:    { dx: -22, top: 17, bottom: 214 },
+  zip:      { dx: -12, top: 35, bottom: 214 },
+  tank:     { dx: -14, top: 30, bottom: 206 },
+  brainiac: { dx: -4,  top: 13, bottom: 192 },
+  lucky:    { dx: -6,  top: 7,  bottom: 186 },
 };
 const ICON_GAP = 8;
 
@@ -189,7 +195,13 @@ export class TitleScene extends Phaser.Scene {
     this.cardHighlight = this.add.graphics();
     this.card.add(this.cardHighlight);
 
-    // Character name (top header of the card)
+    // Portrait (inside the black band, behind the header text)
+    this.charSprite = this.add.sprite(0, PORTRAIT_TOP, 'characterSheet', 0)
+      .setOrigin(0.5, 0).setScale(PORTRAIT_SCALE);
+    this.card.add(this.charSprite);
+    this.charFloatTween = null;
+
+    // Character name + icon: always layered on top of the character graphic
     this.charName = this.add.text(0, -h / 2 + 28, '', {
       fontSize: '30px',
       fontFamily: UI.fonts.display,
@@ -197,16 +209,11 @@ export class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.card.add(this.charName);
 
-    // Character icon to the left of the name
     this.charIcon = this.add.sprite(0, -h / 2 + 28, 'characterIcons', 0)
       .setScale(0.2).setOrigin(1, 0.5);
     this.card.add(this.charIcon);
-
-    // Portrait sprite (full-bleed black band behind it blends the sheet edges)
-    this.charSprite = this.add.sprite(0, -87, 'characterSheet', 0).setScale(0.78);
-    this.card.add(this.charSprite);
+    this.card.bringToTop(this.charName);
     this.card.bringToTop(this.charIcon);
-    this.charFloatTween = null;
 
     // Special ability
     this.charSpecial = this.add.text(0, 24, '', {
@@ -311,23 +318,67 @@ export class TitleScene extends Phaser.Scene {
     this.updateCard(dir);
   }
 
+  /**
+   * Build (once) a cropped, edge-faded portrait texture for a character from
+   * its 320×223 sheet frame. Vertical cropping normalises the empty space
+   * above the artwork; the alpha fade lets the frame's dark backing melt into
+   * the black portrait band instead of showing a rectangle above the divider.
+   */
+  ensurePortraitTexture(id, layout) {
+    const key = `portrait_${id}`;
+    if (this.textures.exists(key)) return key;
+
+    const row = CHARACTER_IDS.indexOf(id);
+    const src = this.textures.get('characterSheet').getSourceImage();
+    const cropTop = Math.max(0, layout.top - PORTRAIT_PAD);
+    const cropBottom = Math.min(223, layout.bottom + 1 + PORTRAIT_PAD);
+    const h = Math.max(1, cropBottom - cropTop);
+
+    const tex = this.textures.createCanvas(key, 320, h);
+    const ctx = tex.getContext();
+    ctx.drawImage(src, 0, row * 223 + cropTop, 320, h, 0, 0, 320, h);
+
+    // Multiply alpha by horizontal and vertical edge fades so the rectangular
+    // frame backing blends invisibly into the black band.
+    ctx.globalCompositeOperation = 'destination-in';
+    const fx = PORTRAIT_FADE / 320;
+    let g = ctx.createLinearGradient(0, 0, 320, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(fx, 'rgba(0,0,0,1)');
+    g.addColorStop(1 - fx, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 320, h);
+
+    const fy = Math.min(0.45, PORTRAIT_FADE / h);
+    g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(fy, 'rgba(0,0,0,1)');
+    g.addColorStop(1 - fy, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 320, h);
+    ctx.globalCompositeOperation = 'source-over';
+    tex.refresh();
+    return key;
+  }
+
   updateCard(dir = 0) {
     dir = -dir;
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
 
-    const layout = CHARACTER_LAYOUT[id] || { dx: 0, dy: 0 };
+    const layout = CHARACTER_LAYOUT[id] || { dx: 0, top: 0, bottom: 222 };
 
-    // Portrait: per-character offset centres the art and normalises the gap
-    // under the name; the float tween follows the character's base position.
-    this.charSprite.setTexture('characterSheet', ch.sheetFrame);
+    // Portrait: cropped/faded texture, tuned horizontal offset, deterministic
+    // top position inside the black band, and a gentle bob within the band.
+    this.charSprite.setTexture(this.ensurePortraitTexture(id, layout));
     this.charSprite.setX(layout.dx);
-    const baseY = -87 + layout.dy;
-    this.charSprite.setY(baseY);
+    this.charSprite.setY(PORTRAIT_TOP);
     if (this.charFloatTween) this.charFloatTween.stop();
     this.charFloatTween = this.tweens.add({
       targets: this.charSprite,
-      y: baseY + 4,
+      y: PORTRAIT_TOP + 4,
       duration: 1500,
       yoyo: true,
       repeat: -1,

@@ -64,7 +64,7 @@ export class OptionsScene extends Phaser.Scene {
     this.resetHintY = 598;
     createPillButton(this, {
       x: CX, y: this.resetHintY, width: 176, height: 42,
-      label: 'RESET SAVE', variant: 'secondary', accent: UI.colors.red,
+      label: 'RESET', variant: 'secondary', accent: UI.colors.red,
       fontSize: 14, onPress: () => this.openResetConfirm(), depth: 20,
     });
     this.add.text(CX, 688, 'Changes are saved automatically', bodyStyle(12, UI.colors.muted))
@@ -288,7 +288,7 @@ export class OptionsScene extends Phaser.Scene {
       fill: UI.hex.surface, fillAlpha: 0.98,
       stroke: UI.hex.red, strokeAlpha: 0.6, highlight: true,
     });
-    const title = this.add.text(CX, py + 36, 'RESET SAVE?', headerStyle(18, UI.colors.white))
+    const title = this.add.text(CX, py + 36, 'RESET', headerStyle(18, UI.colors.white))
       .setOrigin(0.5).setDepth(depth + 2);
     const body = this.add.text(CX, py + 78,
       'This clears all progress, records\nand settings on this device.', {

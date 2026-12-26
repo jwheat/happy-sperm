@@ -122,6 +122,8 @@ smoke tests passed. No further phases remain.
 
 | 2026-12-26 | **Character-select framing fix (user request).** Happy, Zip and Tank sat off-centre in the portrait band and had uneven empty space under the name. `TitleScene.js` now has a per-character `CHARACTER_LAYOUT` (dx/dy measured from the 320×223 sheet frames) so each portrait's visible art is horizontally centred and the gap below the name is uniform (~20px at rest) across all five characters; the float tween restarts from each character's tuned base position. The header now centres the whole [icon + name] group (full 290px icon frame + 8px gap) instead of centring the name alone. Verified with per-character zoomed screenshots: Happy, Zip, Tank, Brainiac and Lucky all centred with consistent spacing; `npm run build` clean. |
 
+| 2026-12-26 | **Character-select layering + band fix (user follow-up).** Moving portraits up in the previous fix let their opaque 320×223 frame backdrops cross above the black band into the header and render over the name for Zip/Tank. `TitleScene.js` now builds per-character cropped, edge-faded portrait textures (`portrait_<id>`) from the sheet — cropped vertically around each character's artwork (+10px pad, 6px alpha fade on all four edges) and anchored at a fixed top inside the black band (`y=-178`, bob +4px) so the band/header stay clean and every character has the same gap under the name. Header layering fixed: portrait sprite is added first; character icon + name are added last and brought to top, so the logo + name always render above the character graphic. Verified with zoomed screenshots of all five characters. |
+
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
 ## Decisions log
