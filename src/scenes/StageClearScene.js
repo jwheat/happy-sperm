@@ -236,8 +236,9 @@ export class StageClearScene extends Phaser.Scene {
       character: this.characterId,
     });
 
-    // Bonus round between stages (not before the final stage)
-    if (this.nextStage < STAGES.length) {
+    // Bonus round between stages, but not before the final stage (the last
+    // STAGES index). The finale path above always wins over this branch.
+    if (this.nextStage < STAGES.length - 1) {
       this.scene.start('BonusRoundScene', data);
     } else {
       this.scene.start('GameScene', data);

@@ -4,21 +4,23 @@ A retro-style arcade shooter built with [Phaser 3](https://phaser.io/) and [Vite
 
 ## About
 
-Happy Sperm is a vertically-scrolling arcade shooter where you guide a determined sperm through increasingly difficult stages. All game assets — textures, sound effects, and music — are procedurally generated at runtime using the Phaser Graphics API, Web Audio API, and a real-time chiptune synthesizer. No external asset files required!
+Happy Sperm is a vertically-scrolling arcade shooter where you guide a determined sperm through increasingly difficult stages. All game assets — textures, sound effects, and music — are procedurally generated at runtime using the Phaser Graphics API, Web Audio API, and a real-time chiptune synthesizer. No external asset files required (the only images are the character-select sprite sheets).
 
 ### Features
 
-- Procedurally generated sprites, 21 sound effects, and 9 chiptune tracks with lookahead scheduling
-- 9 themed stages with increasing difficulty, parallax backgrounds and organic tube walls
-- A multi-phase boss, a mid-game mini-boss, and a fertilization finale
-- Bonus rounds
+- Procedurally generated sprites, 21 sound effects, and 12 chiptune tracks with lookahead scheduling
+- Spy Hunter-style music cues: gameplay is silent until an important pickup (1-Up, Speed Boost, x2 Score) or a boss arrives, then its own 30-second arranged theme fades in, plays once and stops
+- 9 themed stages with increasing difficulty, parallax backgrounds, organic tube walls and their own stage-select music preview
+- A multi-phase boss (the Ovum Guardian), a mid-game mini-boss (the Cilia Warden), and a fertilization finale
+- Bonus rounds between stages (but not before the final stage), with doubled scoring
 - Speed/position-based scoring system — move higher on screen to go faster
 - 13 collectible power-ups, including shields, magnets, homing shots and run-persistent weapon upgrades
 - 10 enemy types, including armored turrets, splitting macrophages, civilians and weapon pods
-- HUD with score, timer, and stage info
+- 5 playable characters with stats, passive perks and SHIFT-activated specials
+- HUD with score, timer, stage progress, combo meter, boss HP and live star-power progress
 - Star ratings, saved best times, high scores, stage select, and an options screen
-- Additive glow, particle trails, CRT scanlines, damage vignette and a combo meter
-- Fully playable in any modern browser
+- Additive glow, particle trails, CRT scanlines, damage vignette and a death/combo feedback system (all honoring the "reduced effects" setting)
+- Touch controls (joystick + fire button) for mobile; fully playable in any modern browser
 
 ## Getting Started
 
@@ -38,7 +40,7 @@ npm install
 npm run dev
 ```
 
-This starts a local Vite dev server with hot reload. Open the URL shown in the terminal (typically `http://localhost:5173`).
+This starts a local Vite dev server with hot reload. Open the URL shown in the terminal (typically `http://localhost:5173`). In dev builds `window.__game` is exposed for scripted verification.
 
 ### Build for Production
 
@@ -60,7 +62,23 @@ npm run preview
 npm run package
 ```
 
-Builds and creates a versioned `.zip` file ready for upload (e.g. to itch.io).
+Builds and creates `happy-sperm-<version>.zip` in the repo root, ready for upload (e.g. to itch.io). Zip files are gitignored.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Arrow keys / WASD | Move |
+| SPACE | Shoot |
+| SHIFT | Character special (ZIP: Hyper Swim, TANK: Wall Breaker; others are passive) |
+| Move toward the top of the screen | Scroll faster (score/speed bonus) |
+| ENTER / SPACE | Start game, continue past a stage-clear screen, restart after game over |
+| H | How To Play (from the title screen) |
+| O | Options (from the title screen) |
+| S | Stage select (from the title screen) |
+| Arrow keys / A, D | Cycle characters on the title screen; navigate menus and stage select |
+| ESC | Back from Options / Stage Select; skip a bonus round |
+| Touch | Drag the on-screen joystick to steer, tap FIRE to shoot, tap buttons/links for menus |
 
 ## Development / Multi-Model Handoff
 
@@ -71,7 +89,8 @@ The implementation roadmap and live status live in `docs/`:
 - [`docs/reports/`](docs/reports) — per-phase status reports plus a template for new ones
 
 When finishing a phase, update `docs/PROGRESS.md` and that phase's report, then run `npm run build`
-and a manual playthrough.
+and a manual playthrough. All 9 phases of the roadmap are complete; `docs/PROGRESS.md` records the
+final status and decisions.
 
 ## Tech Stack
 
@@ -82,38 +101,44 @@ and a manual playthrough.
 ## Project Structure
 
 ```
+index.html              # Page shell + Google Fonts
+vite.config.js          # Vite config
 src/
-  main.js              # Phaser game config & entry point
-  config.js            # Game constants, stage schema, enemy/powerup/character defs
+  main.js               # Phaser game config & entry point
+  config.js             # Game constants, STAGES, BOSSES, enemy/powerup/character defs, music cues
   scenes/
-    BootScene.js        # Asset generation / preload / global services
+    BootScene.js        # Procedural texture/sound generation & global services
     TitleScene.js       # Title screen & character select
-    InstructionsScene.js
-    OptionsScene.js     # Volume, mute, effects, difficulty settings
-    StageSelectScene.js # Level map with best stars/times
-    GameScene.js        # Core gameplay
-    HudScene.js         # Score / timer overlay
-    StageClearScene.js  # Stage transition & star rating
+    InstructionsScene.js  # Config-generated controls, enemy & powerup rosters
+    OptionsScene.js     # Volume, mute, effects, difficulty, reset-save
+    StageSelectScene.js # Paginated level map with best stars/times + music preview
+    GameScene.js        # Core gameplay, scoring, powerups, boss phase, rating
+    HudScene.js         # Score / timer / bars / combo / boss HP overlay
+    StageClearScene.js  # Stage transition, star reveal & finale summary
     BonusRoundScene.js  # Bonus round
     GameOverScene.js    # Game over / victory screen
   entities/
-    Player.js
-    Enemy.js
-    Bullet.js
-    Collectible.js
-    DebrisCloud.js
-  utils/
-    TextureGenerator.js # Procedural sprite generation
-    SoundGenerator.js   # Procedural SFX via Web Audio
-    MusicPlayer.js      # Real-time chiptune synthesizer
-    SaveManager.js      # localStorage: settings, records, unlocks
-    UiStyle.js          # Shared UI colors / fonts / text styles
-    AudioManager.js     # Music/SFX buses, playback, volume & mute
-    RunState.js         # Transient per-run state in the game registry
-    Fx.js               # Shared visual feedback helpers
-    StageTheme.js       # Per-stage palette / background / parallax
-    SpawnDirector.js    # Stage-driven enemy spawning
+    Player.js           # Movement, firing, SHIFT specials, powerup timers
+    Enemy.js            # Config-driven enemy behaviors
+    Boss.js             # Boss phases, attacks & weak points
+    Bullet.js           # Pooled bullets (ADD-blend halo)
+    Collectible.js      # Pooled pickups (with glow)
+    DebrisCloud.js      # Environmental hazard zones
   ui/
     TouchControls.js    # Mobile joystick & fire button
+  utils/
+    TextureGenerator.js # Procedural sprite/texture generation
+    SoundGenerator.js   # 21 procedural SFX via OfflineAudioContext
+    MusicPlayer.js      # Real-time chiptune synth, TRACKS & arranged theme cues
+    AudioManager.js     # Music/SFX buses, cues, volume & mute
+    SaveManager.js      # localStorage: settings, records, unlocks, high scores
+    RunState.js         # Transient per-run state in the game registry
+    Rating.js           # Points-based 1–3 star evaluation
+    SpawnDirector.js    # Stage-driven waves & formations
+    StageTheme.js       # Per-stage palette / background / parallax / walls
+    Fx.js               # Shared visual feedback helpers
+    UiStyle.js          # Shared UI colors / fonts / text styles
+  images/               # 3 character-select PNG sprite sheets
 docs/                   # PHASES.md, PROGRESS.md, reports/ (handoff docs)
+dist/                   # Production build output (npm run build)
 ```

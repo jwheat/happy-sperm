@@ -182,6 +182,23 @@ export const POWERUP_TYPES = {
 export const POWERUP_DROP_CHANCE = 0.25;
 export const ENERGY_SPAWN_INTERVAL = 3000;
 
+// Music cues (Spy Hunter-style drop-in themes)
+//
+// Gameplay is silent by default: no looping stage track. Collecting one of
+// these powerups starts its own finite theme (fade in, 30 seconds, fade out,
+// stop). `STAGES[].cuePowerup` designates the pickup that is guaranteed to
+// appear on that stage, so every stage gets its own musical moment while the
+// other themed pickups can still start their song if collected first.
+export const MUSIC_CUES = {
+  extraLife: { track: 'themeOneUp', label: '1-UP THEME' },
+  speedBoost: { track: 'themeTurbo', label: 'TURBO THEME' },
+  scoreMult: { track: 'themeDouble', label: 'DOUBLE THEME' },
+};
+export const MUSIC_CUE_DURATION = 30000;       // ms — play for 30s then stop
+export const MUSIC_CUE_FADE_MS = 1200;         // ms — fade out at the end
+export const MUSIC_CUE_PICKUP_INTERVAL = 9000; // ms — retry the guaranteed pickup
+export const MUSIC_CUE_FIRST_PICKUP_MS = 1500; // ms — first pickup of a stage
+
 // Legacy pacing constants, kept as references for new stage tuning.
 // Per-stage values now live in `STAGES[].spawnRules`.
 export const DEBRIS_SPAWN_INTERVAL = 8000;   // ms between cloud spawns
@@ -195,12 +212,17 @@ export const DEBRIS_SPAWN_DECREASE = 500;    // per stage
 // stages no longer produces runaway difficulty. `enemyPool` and `hazards`
 // replace the hardcoded stage-index gating in GameScene.spawnEnemy() /
 // spawnDebrisCloud(). `parTime` / `starCriteria` are consumed by the rating
-// system (Phase 1); `theme` / `backgroundTile` / `musicTrack` / `boss` are
-// consumed by theming, audio and the finale in later phases.
+// system (Phase 1); `theme` / `backgroundTile` / `cuePowerup` / `boss` are
+// consumed by theming, audio and the finale in later phases. `cuePowerup`
+// names the powerup whose theme song plays on this stage (see MUSIC_CUES).
+// `musicTrack` names an existing TRACKS entry previewed on the stage-select
+// screen: the menu tune follows the highlighted level so every theme has its
+// own music. Gameplay stays silent/finite (Decision #6) — this is menu only.
 export const STAGES = [
   {
     name: 'The Uterus', color: 0xff6688, bgColor: 0x330011, length: 180,
-    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile_uterus', musicTrack: 'gameUterus', boss: null,
+    parTime: 90, theme: 'uterus', backgroundTile: 'bgTile_uterus', cuePowerup: 'speedBoost', boss: null,
+    musicTrack: 'gameUterus',
     scrollSpeed: 120,
     spawnRules: {
       interval: 1200, debrisInterval: 8000, energyInterval: 3000,
@@ -212,7 +234,8 @@ export const STAGES = [
   },
   {
     name: 'The Narrows', color: 0xff8866, bgColor: 0x331100, length: 180,
-    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile_narrows', musicTrack: 'gameUterus', boss: null,
+    parTime: 90, theme: 'narrows', backgroundTile: 'bgTile_narrows', cuePowerup: 'extraLife', boss: null,
+    musicTrack: 'themeOneUp',
     scrollSpeed: 130,
     spawnRules: {
       interval: 1150, debrisInterval: 7500, energyInterval: 3000,
@@ -224,7 +247,8 @@ export const STAGES = [
   },
   {
     name: 'Cervical Canal', color: 0xcc66ff, bgColor: 0x220033, length: 200,
-    parTime: 100, theme: 'cervical', backgroundTile: 'bgTile_cervical', musicTrack: 'gameUterus', boss: null,
+    parTime: 100, theme: 'cervical', backgroundTile: 'bgTile_cervical', cuePowerup: 'scoreMult', boss: null,
+    musicTrack: 'gameCanal',
     scrollSpeed: 140,
     spawnRules: {
       interval: 1100, debrisInterval: 7000, energyInterval: 3000,
@@ -240,7 +264,8 @@ export const STAGES = [
   },
   {
     name: 'Antibody Alley', color: 0xff4444, bgColor: 0x330000, length: 210,
-    parTime: 105, theme: 'antibody', backgroundTile: 'bgTile_antibody', musicTrack: 'gameCanal', boss: null,
+    parTime: 105, theme: 'antibody', backgroundTile: 'bgTile_antibody', cuePowerup: 'speedBoost', boss: null,
+    musicTrack: 'themeTurbo',
     scrollSpeed: 150,
     spawnRules: {
       interval: 1050, debrisInterval: 6500, energyInterval: 3000,
@@ -257,7 +282,8 @@ export const STAGES = [
   },
   {
     name: 'Cilia Rapids', color: 0x44ddff, bgColor: 0x001f33, length: 220,
-    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', musicTrack: 'gameCanal', boss: 'ciliaWarden',
+    parTime: 110, theme: 'cilia', backgroundTile: 'bgTile_cilia', cuePowerup: 'extraLife', boss: 'ciliaWarden',
+    musicTrack: 'boss',
     scrollSpeed: 158,
     spawnRules: {
       interval: 1000, debrisInterval: 6200, energyInterval: 3000,
@@ -275,7 +301,8 @@ export const STAGES = [
   },
   {
     name: 'Fallopian Tube', color: 0xffaa88, bgColor: 0x332200, length: 270,
-    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile_fallopian', musicTrack: 'gameCanal', boss: null,
+    parTime: 135, theme: 'fallopian', backgroundTile: 'bgTile_fallopian', cuePowerup: 'scoreMult', boss: null,
+    musicTrack: 'themeDouble',
     scrollSpeed: 166,
     spawnRules: {
       interval: 950, debrisInterval: 6000, energyInterval: 3000,
@@ -293,7 +320,8 @@ export const STAGES = [
   },
   {
     name: 'The Gauntlet', color: 0x88cc44, bgColor: 0x112200, length: 200,
-    parTime: 100, theme: 'gauntlet', backgroundTile: 'bgTile_gauntlet', musicTrack: 'gameGauntlet', boss: null,
+    parTime: 100, theme: 'gauntlet', backgroundTile: 'bgTile_gauntlet', cuePowerup: 'speedBoost', boss: null,
+    musicTrack: 'gameGauntlet',
     scrollSpeed: 174,
     spawnRules: {
       interval: 900, debrisInterval: 5800, energyInterval: 3000,
@@ -311,7 +339,8 @@ export const STAGES = [
   },
   {
     name: 'Ovarian Approach', color: 0xddaa44, bgColor: 0x2a1c00, length: 180,
-    parTime: 90, theme: 'ovary', backgroundTile: 'bgTile_ovary', musicTrack: 'gameGauntlet', boss: null,
+    parTime: 90, theme: 'ovary', backgroundTile: 'bgTile_ovary', cuePowerup: 'scoreMult', boss: null,
+    musicTrack: 'bonus',
     scrollSpeed: 182,
     spawnRules: {
       interval: 850, debrisInterval: 5600, energyInterval: 3000,
@@ -329,7 +358,8 @@ export const STAGES = [
   },
   {
     name: 'The Egg', color: 0xffffcc, bgColor: 0x333300, length: 120,
-    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', musicTrack: 'gameGauntlet', boss: 'ovumGuardian',
+    parTime: 60, theme: 'egg', backgroundTile: 'bgTile_egg', cuePowerup: 'extraLife', boss: 'ovumGuardian',
+    musicTrack: 'victory',
     scrollSpeed: 190,
     spawnRules: {
       interval: 800, debrisInterval: 5400, energyInterval: 3000,
@@ -351,7 +381,7 @@ export const STAGES = [
 //
 // `patterns` cycle in order; phase increases as HP drops and speeds up attacks.
 // `mini`: defeating it resumes normal stage completion instead of the finale.
-// `musicTrack` is a hook for Phase 6's sound overhaul (currently 'game').
+// `musicTrack` is the finite theme played when the boss arrives (a music cue).
 export const BOSSES = {
   ciliaWarden: {
     key: 'ciliaWarden', name: 'CILIA WARDEN', hp: 30, phases: 2, score: 2000,
@@ -370,7 +400,7 @@ export const BOSSES = {
 };
 
 // Scoring
-export const SCORE_ENERGY = 25;
+// Energy's value lives in POWERUP_TYPES.ENERGY.score (single source of truth).
 export const SCORE_STAGE_CLEAR = 1000;
 export const SCORE_STAR_BONUS = 250; // per star earned, added at stage clear
 
@@ -402,9 +432,11 @@ export const BONUS_GATE_MAX_WIDTH = 180;
 export const BONUS_WALL_HEIGHT = 20;
 export const BONUS_TURRET_HP = 2;
 export const BONUS_TURRET_FIRE_RATE = 1400;
-export const BONUS_TURRET_SCORE = 150;
-export const BONUS_SCORE_MULTIPLIER = 2;
-export const BONUS_COMPLETE_SCORE = 500;
+// Base awards — every bonus-round score is scaled by BONUS_SCORE_MULTIPLIER.
+export const BONUS_TURRET_HIT_SCORE = 50;   // disabling a turret (×2 = 100)
+export const BONUS_TURRET_SCORE = 250;      // destroying a turret (×2 = 500)
+export const BONUS_COMPLETE_SCORE = 250;    // clearing all waves (×2 = 500)
+export const BONUS_SCORE_MULTIPLIER = 2;    // also shown as the "x2" HUD label
 export const BONUS_SCROLL_SPEED = 100;
 
 // Debris clouds (environmental hazards)

@@ -3,11 +3,11 @@
 > **Live status dashboard for a multi-model setup.** Any model starting work should read this file
 > first, then the current phase's report in `reports/`, then `PHASES.md` for the full spec.
 >
-> Last updated: 2026-12-23
+> Last updated: 2026-12-26
 
 ## Overall status
 
-**PHASES 0–7 COMPLETE — foundation, star ratings, 9 stages, enemies, powerups, boss finale, sound overhaul, and graphics polish implemented and verified.**
+**ROADMAP COMPLETE — PHASES 0–8 DONE (verified): foundation, star ratings, 9 stages, enemies, powerups, boss finale, sound overhaul, graphics polish, final fixes and docs.**
 
 > **Audio restored in Phase 6:** the temporary dev mute (`settings.muted = true`, set at the user's
 > request during Phase 2) was cleared at the start of Phase 6. Audio is now unmuted with default
@@ -46,8 +46,15 @@
   damage vignette + chromatic flash, CRT scanline overlay, combo meter, shared `UiStyle` constants,
   and victory cinematic/egg glow polish — all gated by `reducedEffects` with capped particle counts.
   Details: `reports/phase-7-graphics-status.md`.
-- Current phase: **Phase 8 — Fixes & docs** (final phase)
-- Next action: execute Phase 8 from `PHASES.md` §12 and `reports/phase-8-fixes-status.md`.
+- Phase 8 delivered: bonus rounds no longer run before the final stage, bonus-round scoring uses
+  `BONUS_SCORE_MULTIPLIER` (base awards in config), `SCORE_ENERGY` removed in favor of
+  `POWERUP_TYPES.ENERGY.score`, `sfxDive` renamed to `sfxChase` to match its chase-entrance use,
+  `HudScene`/`InstructionsScene` adopted `UiStyle`, Instructions content fully config-generated
+  (controls, counts, goals, specials), and the README now documents the final structure, features,
+  controls and commands. Details: `reports/phase-8-fixes-status.md`.
+- Current phase: **none — all phases complete**
+- Next action: none required. Any future work should start from `PHASES.md` §13 (conventions) and
+  add a new phase/report rather than editing completed phase records.
 - Blocker: none.
 
 ## Phase table
@@ -62,7 +69,7 @@
 | 5 | Boss & fertilization finale | **DONE (verified)** | 3, 4 | `reports/phase-5-boss-status.md` |
 | 6 | Sound overhaul | **DONE (verified)** | 0 (parallelizable) | `reports/phase-6-sound-status.md` |
 | 7 | Graphics polish & performance | **DONE (verified)** | 0, 2 (mostly) | `reports/phase-7-graphics-status.md` |
-| 8 | Fixes & docs | **NOT STARTED** (current) | 7 | `reports/phase-8-fixes-status.md` |
+| 8 | Fixes & docs | **DONE (verified)** | 7 | `reports/phase-8-fixes-status.md` |
 
 Status vocabulary: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `DONE (verified)`.
 `DONE` requires `npm run build` + a manual playthrough, plus the phase report's acceptance
@@ -70,15 +77,14 @@ criteria checked off.
 
 ## Current phase detail
 
-**Phase 8 — Fixes & docs (final phase).** Fix remaining baseline bugs (bonus round before final
-stage despite its comment, `BONUS_SCORE_MULTIPLIER` unused, `SCORE_ENERGY` duplication,
-`POWERUP_CONFIG_KEYS` leftovers, etc.), finish config-generated Instructions content, update
-`README.md` project structure/features, and run a final `npm run build` + `npm run package` smoke
-test.
+**Phase 8 — Fixes & docs: DONE (verified).** Final baseline bugs fixed, Instructions content fully
+config-generated, `README.md` brought up to date, and the final `npm run build` + `npm run package`
+smoke tests passed. No further phases remain.
 
-- Changes: `config.js`, `StageClearScene.js`, `BonusRoundScene.js`, `HudScene.js`,
-  `InstructionsScene.js`, `README.md`, `docs/`
+- Changes: `config.js`, `StageClearScene.js`, `BonusRoundScene.js`, `GameScene.js`, `Enemy.js`,
+  `SoundGenerator.js`, `HudScene.js`, `InstructionsScene.js`, `README.md`, `docs/`
 - Full checklist + acceptance criteria: `reports/phase-8-fixes-status.md`
+- `POWERUP_CONFIG_KEYS` had no remaining references (removed by earlier phases); no action needed.
 
 ## Change log
 
@@ -94,6 +100,9 @@ test.
 | 2026-12-23 | **Phase 5 complete.** Added `BOSSES` config + `Boss.js` (phases, telegraphed radial/sweep/aimed/adds/wall attacks, orbiting weak points, vulnerability windows), procedural boss textures/animations, mini-boss on Cilia Rapids and the Ovum Guardian on The Egg, boss-phase integration in `GameScene` (colliders, damage, defeat explosions), segmented HUD boss bar with phase indicator, and a fertilization cinematic (zoom, bursts, zygote pulse) before the rated finale. `npm run build` clean; browser tests covered boss textures/anims, HP bar/phases, weak points, defeat → cinematic → finale → victory, mini-boss → stage clear → bonus → next stage, all 5 characters, and stage-select entry, with zero console errors; mute stayed active. Created `reports/phase-6-sound-status.md`. |
 | 2026-12-24 | **Phase 6 complete.** Unmuted audio and restored default volumes; rewrote `SoundGenerator.js` with an offline synth helper (ADSR/filtered noise/layered tones) and 21 SFX; rewrote `MusicPlayer.js` with lookahead Web Audio scheduling, 3 gameplay variations + bonus/boss tracks, an original driving bass ostinato, dynamic intensity layers and crossfade support; added `AudioManager.setMusicIntensity()` + duck keys; assigned per-stage/boss `musicTrack` values; wired new SFX and `crossfadeTo` across scenes/entities. `npm run build` clean; browser tests verified 21 SFX, scheduler advance, track switching, gameplay/boss/bonus/victory tracks, intensity, ducking, `visibilitychange` suspend/resume, volume persistence across page loads, boss SFX events, and all earlier flows with zero console errors. Created `reports/phase-7-graphics-status.md`. |
 | 2026-12-24 | **Phase 7 complete.** Added `glow`/`bubble`/`scanline`/`vignette` textures, additive bullet halos and collectible halo sprites, player wake particle trail, `Fx.deathBurst`/`damageFlash`/`glow`/`count()` with reduced-effects scaling, damage vignette + chromatic flash, CRT scanlines, combo meter (2.5s decay, HUD text/bar), `UiStyle.js` shared colors/fonts, and victory cinematic + egg glow polish. All effects honor `reducedEffects`; textures generated once at boot. `npm run build` clean; browser tests verified effects-on/off differences, combo/damage feedback, reduced-effects particle caps, and mini-boss → clear → bonus → final boss → finale → victory flows with zero console errors; audio stayed unmuted. Created `reports/phase-8-fixes-status.md`. |
+| 2026-12-25 | **Music cue overhaul (user request).** Replaced the constantly looping gameplay track with Spy Hunter-style drop-in themes: `MusicPlayer` now supports finite arranged songs (intro/riffs/break/finale/outro, note lengths, filtered detuned voices, chord stabs, claps/toms) and 3 new 30s tracks (`themeTurbo`, `themeOneUp`, `themeDouble`); `AudioManager` gained `playMusicCue`/`cancelMusicCue` with a dedicated `cueBus` for scheduled fade in/out; `MUSIC_CUES` + `STAGES[].cuePowerup` (3 each) drive one cue per stage, with a guaranteed designated pickup and a `THEME: …` HUD message. Boss arrival also starts a 30s cue. Title/bonus/victory/game-over music unchanged. `npm run build` clean; browser tests verified silent gameplay, pickup-triggered themes, fade envelope, once-per-stage gating, boss cue, crossfade cancellation, scene-shutdown stop, volume/mute and zero console errors. Decision #6 recorded. |
+| 2026-12-26 | **Stage-select music previews (user request).** Added `STAGES[].musicTrack` (9 distinct existing `TRACKS` entries, including the previously orphaned gameplay variations), let `AudioManager.playMusic()` forward opts so finite arranged themes can loop, and made `StageSelectScene.renderSelection()` switch the menu tune to the highlighted stage's theme. Gameplay stays silent/finite (Decision #6) — the preview is menu-only; Title still restores `title` on ESC. `npm run build` clean; browser tests covered track changes across selections/pages, cue-theme looping, ESC back to title, launch → GameScene music stop and zero console errors. |
+| 2026-12-26 | **Phase 8 complete (final phase).** Fixed the bonus round running before the final stage (`StageClearScene.advance()` now skips it when `nextStage === STAGES.length - 1`), applied `BONUS_SCORE_MULTIPLIER` to every bonus award via `awardPoints()` with base scores in config (`BONUS_TURRET_HIT_SCORE`, `BONUS_TURRET_SCORE`, `BONUS_COMPLETE_SCORE`) and a generated `x2` label, removed `SCORE_ENERGY` in favor of `POWERUP_TYPES.ENERGY.score`, renamed `sfxDive` → `sfxChase` (and `playedDiveSound` → `playedChaseSound`) to match the rival-sperm chase entrance, adopted `UiStyle` helpers in `HudScene`/`InstructionsScene`, fully config-generated Instructions (controls incl. SHIFT specials / H·O·S keys / touch / ESC, section counts, boss/star goals, character specials), and rewrote `README.md` with final features, controls, commands and project structure. `npm run build` + `npm run package` clean; scripted browser playthrough (title → stage → clear → bonus → boss/finale → victory, lose → restart, no-bonus-before-final-stage) passed with zero console errors and audio unmuted. Decisions 1–5 recorded as shipped defaults. |
 
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
@@ -101,23 +110,34 @@ test.
 
 | # | Decision | Resolution | Date |
 |---|---|---|---|
-| 1–5 | See `PHASES.md` §14 | **OPEN** — defaults proposed; Phase 0 does not depend on them | — |
+| 1 | Asset strategy | **Procedural gameplay assets as shipped.** All gameplay textures, SFX and music are generated at boot; the only authored art is the 3 character-select PNG sprite sheets (no authored boss/title art was added). | 2026-12-26 |
+| 2 | Spy Hunter fidelity | **Weapons van + civilian penalty included** (Supply Pod / Friendly Cell); branching tube forks deferred. | 2026-12-26 |
+| 3 | Star gating | **Purely score/unlocks** — stars grant an extra life at 3★ and per-star score bonus; level progression is never gated. | 2026-12-26 |
+| 4 | First implementation slice | **Phase 0 + Phase 1** (foundation then star ratings) — completed first. | 2026-12-26 |
+| 5 | "More levels" scope | **9 authored stages**; endless mode / New Game+ deferred. | 2026-12-26 |
+| 6 | Music playback model | **Finite cues (Spy Hunter style).** Gameplay is silent by default; a themed powerup or boss arrival starts one 30s arranged theme, then music stops. No looping stage track. | 2026-12-25 |
 
 > When a decision is made, fill in the resolution + date here and update `PHASES.md` §14 if the
 > default changed.
 
 ## Blockers / open questions
 
-1. Five open product decisions (`PHASES.md` §14) — none block upcoming phases.
-2. No other blockers (dev mute cleared in Phase 6).
+1. ~~Five open product decisions (`PHASES.md` §14)~~ — all five resolved as shipped defaults in
+   the Decisions log above; none ever blocked a phase.
+2. No other blockers (dev mute cleared in Phase 6). Roadmap complete.
 
 ## Known issues (baseline; fix in Phase 8 unless a phase touches the same code)
 
-See `PHASES.md` §2 for the full baseline list. Fixed so far: `GameOverScene` restart bug (Phase 0),
-no persistence (Phase 0/1), `InstructionsScene` stage count (Phase 2), `HudScene` hardcoded powerup
-keys now harmless (Phase 0 config shapes); `InstructionsScene` enemy/powerup lists generated from
-config (Phase 3). Highlights remaining: bonus round runs before the final stage despite its comment;
-`setInterval` music scheduling jitter (fixed in Phase 6). Boss/finale delivered in Phase 5.
+See `PHASES.md` §2 for the full baseline list — **all baseline bugs are now fixed**. Fixed in earlier
+phases: `GameOverScene` restart bug (Phase 0), no persistence (Phase 0/1), `InstructionsScene` stage
+count (Phase 2), `HudScene` hardcoded powerup keys (Phase 0/4 config shapes), `InstructionsScene`
+enemy/powerup lists generated from config (Phase 3), `setInterval` music jitter (Phase 6), SFX volume
+inconsistency + no mute/volume separation (Phase 6), dead `SoundGenerator.createSound()` (Phase 0/6
+rewrite). Fixed in Phase 8: bonus round before the final stage, unused `BONUS_SCORE_MULTIPLIER`,
+`SCORE_ENERGY` duplication, `sfxDive` name/usage mismatch, `HudScene` legacy inline styles, and
+`InstructionsScene` controls/goal content. `POWERUP_CONFIG_KEYS` had no remaining references.
+Boss/finale delivered in Phase 5. No known blocking issues remain (see phase reports for documented
+non-blocking deviations, e.g. combo meter is display-only).
 
 ## Baseline state
 
@@ -134,7 +154,7 @@ new user work. Never revert or clobber user changes.
 2. While working: tick checkboxes in the phase report and note deviations from `PHASES.md`.
 3. On completion: verify acceptance criteria, run `npm run build` + manual playthrough, mark the phase
    `DONE (verified)`, append a row to the Change log, record any decisions, and set the next phase as
-   current.
+   current (Phase 8 was the final phase, so there is no next phase).
 4. If blocked: set status `BLOCKED`, add an entry to "Blockers / open questions", and leave the phase
    report describing exactly what remains.
 5. Keep `PHASES.md` as the spec (update only for scope changes); keep `PROGRESS.md` as the live status;

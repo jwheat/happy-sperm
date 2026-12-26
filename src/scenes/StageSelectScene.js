@@ -17,6 +17,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.unlocked = this.save.getUnlockedStages();
     this.selected = 0;
     this.page = 0;
+    this.musicTrack = null;
 
     this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bgTile').setOrigin(0, 0);
 
@@ -157,6 +158,15 @@ export class StageSelectScene extends Phaser.Scene {
     this.selector.clear();
     this.selector.lineStyle(2, 0xffff88, 0.9);
     this.selector.strokeRoundedRect(GAME_WIDTH / 2 - 202, y - 36, 404, 72, 6);
+    this.playStageMusic();
+  }
+
+  /** Preview the highlighted stage's theme. Arranged cues loop here (menu only). */
+  playStageMusic() {
+    const track = STAGES[this.selected]?.musicTrack || 'title';
+    if (track === this.musicTrack) return;
+    this.musicTrack = track;
+    if (this.audio) this.audio.playMusic(track, { loop: true });
   }
 
   launch(i) {

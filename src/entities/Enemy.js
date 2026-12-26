@@ -35,7 +35,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.phaseOffset = Phaser.Math.Between(0, 2000);
     this.telegraphing = false;
     this.telegraphAt = 0;
-    this.playedDiveSound = false;
+    this.playedChaseSound = false;
     this.scrollSpeed = scrollSpeed;
     this.body.enable = true;
     this.setActive(true);
@@ -104,9 +104,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
       case 'chase':
         if (playerX !== undefined) vx = Math.sign(playerX - this.x) * speed * 0.8;
-        if (!this.playedDiveSound && this.y > 0) {
-          this.playedDiveSound = true;
-          this.scene.audio.playSfx('sfxDive', { volume: 0.3 });
+        // One-shot entrance sound for the chase behavior (not a dive attack).
+        if (!this.playedChaseSound && this.y > 0) {
+          this.playedChaseSound = true;
+          this.scene.audio.playSfx('sfxChase', { volume: 0.3 });
         }
         break;
 

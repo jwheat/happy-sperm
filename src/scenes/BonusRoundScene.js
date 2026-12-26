@@ -12,6 +12,7 @@ import {
   BONUS_WALL_HEIGHT,
   BONUS_TURRET_HP,
   BONUS_TURRET_FIRE_RATE,
+  BONUS_TURRET_HIT_SCORE,
   BONUS_TURRET_SCORE,
   BONUS_SCORE_MULTIPLIER,
   BONUS_COMPLETE_SCORE,
@@ -142,7 +143,7 @@ export class BonusRoundScene extends Phaser.Scene {
       color: '#555555',
     }).setOrigin(0.5).setDepth(10);
 
-    this.add.text(GAME_WIDTH - 10, 8, 'x2', {
+    this.add.text(GAME_WIDTH - 10, 8, `x${BONUS_SCORE_MULTIPLIER}`, {
       fontSize: '14px',
       fontFamily: 'Bungee',
       color: '#ff4444',
@@ -382,32 +383,34 @@ export class BonusRoundScene extends Phaser.Scene {
     });
 
     if (turret.hp <= 0) {
-      // Second hit: destroyed (500 points)
+      // Second hit: destroyed
       turret.alive = false;
       this.explosionEmitter.emitParticleAt(turret.x, turret.y);
       turret.setTexture('turretDead');
       if (turret.body) turret.body.enable = false;
 
-      const points = 500;
-      this.bonusScore += points;
-      this.score += points;
-
+      const points = this.awardPoints(BONUS_TURRET_SCORE);
       this.audio.playSfx('sfxExplosion', { volume: 0.4 });
 
       this.showPoints(turret.x, turret.y, points);
     } else {
-      // First hit: disabled, stops shooting (100 points)
+      // First hit: disabled, stops shooting
       turret.disabled = true;
       turret.setTint(0x888888);
 
-      const points = 100;
-      this.bonusScore += points;
-      this.score += points;
-
+      const points = this.awardPoints(BONUS_TURRET_HIT_SCORE);
       this.audio.playSfx('sfxHit', { volume: 0.3 });
 
       this.showPoints(turret.x, turret.y, points);
     }
+  }
+
+  /** Scale a base award by BONUS_SCORE_MULTIPLIER and credit both counters. */
+  awardPoints(base) {
+    const points = base * BONUS_SCORE_MULTIPLIER;
+    this.bonusScore += points;
+    this.score += points;
+    return points;
   }
 
   showPoints(x, y, points) {
@@ -441,8 +444,7 @@ export class BonusRoundScene extends Phaser.Scene {
     this.bonusOver = true;
 
     if (completed) {
-      this.bonusScore += BONUS_COMPLETE_SCORE;
-      this.score += BONUS_COMPLETE_SCORE;
+      this.awardPoints(BONUS_COMPLETE_SCORE);
       this.cameras.main.flash(500, 100, 255, 100);
 
       this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'BONUS COMPLETE!', {

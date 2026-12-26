@@ -9,8 +9,12 @@ import {
   ENEMY_BULLET_POOL_SIZE,
   POWERUP_TYPES,
   POWERUP_DROP_CHANCE,
+  MUSIC_CUES,
+  MUSIC_CUE_DURATION,
+  MUSIC_CUE_FADE_MS,
+  MUSIC_CUE_PICKUP_INTERVAL,
+  MUSIC_CUE_FIRST_PICKUP_MS,
   ENERGY_SPAWN_INTERVAL,
-  SCORE_ENERGY,
   SCORE_STAGE_CLEAR,
   SCORE_STAR_BONUS,
   CIVILIAN_PENALTY,
@@ -64,6 +68,10 @@ export class GameScene extends Phaser.Scene {
     this.bossDefeated = false;
     this.combo = 0;
     this.comboTimer = 0;
+
+    // Music cues: one finite theme per stage, triggered by an important pickup
+    this.musicCuePlayed = false;
+    this.cueSpawnTimer = MUSIC_CUE_PICKUP_INTERVAL - MUSIC_CUE_FIRST_PICKUP_MS;
 
     // Keep the shared run state in sync with the scene payload that won.
     patchRunState(this, {
@@ -274,8 +282,12 @@ export class GameScene extends Phaser.Scene {
       lives: this.lives,
     });
 
-    // Start game music
-    if (this.audio) this.audio.playMusic(stage.musicTrack || 'game');
+    // Gameplay starts silent — like Spy Hunter, the theme only drops in when
+    // something important happens (a themed powerup or the boss), and stops
+    // again after MUSIC_CUE_DURATION.
+    if (this.audio) this.audio.stopMusic();
+    const cueEffect = stage.cuePowerup;
+    this.cueConfig = Object.values(POWERUP_TYPES).find((p) => p.effect === cueEffect) || null;
 
     // Egg for final stage
     this.egg = null;
@@ -293,6 +305,7 @@ export class GameScene extends Phaser.Scene {
       // Powerups are synced into run state during update(); Player.destroy()
       // clears timers on shutdown, so a snapshot here would be empty.
       this.input.keyboard.removeAllKeys(true);
+      if (this.audio) this.audio.stopMusic();
       if (this.touchControls) this.touchControls.destroy();
       if (this.stageTheme) this.stageTheme.destroy();
     });
@@ -429,6 +442,9 @@ export class GameScene extends Phaser.Scene {
       this.spawnCollectible('energy');
       this.energyTimer = 0;
     }
+
+    // Guarantee the stage's designated theme pickup (once per stage)
+    this.updateMusicCue(delta);
 
     // Spawn debris clouds
     this.debrisTimer += delta;
@@ -597,7 +613,10 @@ export class GameScene extends Phaser.Scene {
     this.boss = new Boss(this, GAME_WIDTH / 2, -80, bossKey);
 
     this.events.emit('showMessage', `${this.bossCfg.name}!`);
-    if (this.audio) this.audio.crossfadeTo(this.bossCfg.musicTrack || 'game');
+    // A boss arriving is an "important event": music drops in, then stops.
+    if (this.audio) {
+      this.audio.playMusicCue(this.bossCfg.musicTrack || 'boss', MUSIC_CUE_DURATION, MUSIC_CUE_FADE_MS);
+    }
 
     this.tweens.add({
       targets: this.boss,
@@ -743,8 +762,8 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  spawnCollectible(type) {
-    const x = Phaser.Math.Between(
+  spawnCollectible(type, xOverride = null) {
+    const x = xOverride ?? Phaser.Math.Between(
       this.currentTubeLeft + 20,
       this.currentTubeRight - 20
     );
@@ -1041,7 +1060,7 @@ export class GameScene extends Phaser.Scene {
   applyPowerup(cfg) {
     switch (cfg.effect) {
       case 'score':
-        this.addScore(SCORE_ENERGY);
+        this.addScore(cfg.score); // POWERUP_TYPES.ENERGY.score
         this.stageStats.energyCollected++;
         this.audio.playSfx('sfxPickup', { volume: 0.4 });
         return;
@@ -1070,6 +1089,44 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (cfg.effect !== 'score') this.stageStats.powerupsCollected++;
+    this.tryStartMusicCue(cfg.effect);
+  }
+
+  /**
+   * Start a themed pickup's song (once per stage). This is the only way normal
+   * gameplay music starts: no looping stage track.
+   */
+  tryStartMusicCue(effect) {
+    if (this.musicCuePlayed || this.gameOver || !this.audio) return;
+    const cue = MUSIC_CUES[effect];
+    if (!cue) return;
+    this.musicCuePlayed = true;
+    this.audio.playMusicCue(cue.track, MUSIC_CUE_DURATION, MUSIC_CUE_FADE_MS);
+    this.events.emit('showMessage', `THEME: ${cue.label}`);
+  }
+
+  /**
+   * Every stage offers its designated cue powerup at least once: spawn it early
+   * and re-offer it if it drifts off screen uncollected. Only one is on screen
+   * at a time, and spawning stops as soon as any theme has played.
+   */
+  updateMusicCue(delta) {
+    if (this.musicCuePlayed || !this.cueConfig || this.gameOver || this.stageComplete) return;
+    this.cueSpawnTimer += delta;
+    if (this.cueSpawnTimer < MUSIC_CUE_PICKUP_INTERVAL) return;
+    this.cueSpawnTimer = 0;
+    const icon = this.cueConfig.icon;
+    const waiting = this.collectibles.getChildren().some(
+      (c) => c.active && c.collectibleType === icon
+    );
+    if (waiting) return;
+    // Offer it right in the player's lane so the stage's theme is reachable.
+    const x = Phaser.Math.Clamp(
+      this.player.x + Phaser.Math.Between(-18, 18),
+      this.currentTubeLeft + 20,
+      this.currentTubeRight - 20
+    );
+    this.spawnCollectible(icon, x);
   }
 
   /** Shockwave pickup: wipe the screen without triggering enemy death effects. */

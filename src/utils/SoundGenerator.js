@@ -113,7 +113,8 @@ const SOUND_DEFS = [
     },
   },
   {
-    key: 'sfxDive', duration: 0.42,
+    // Rival-sperm chase entrance (called "sfxDive" at baseline; no dive behavior exists).
+    key: 'sfxChase', duration: 0.42,
     build: (ctx, dest) => {
       tone(ctx, dest, { freq: 600, endFreq: 140, type: 'sawtooth', duration: 0.4, volume: 0.18, filter: { type: 'lowpass', freq: 1600 } });
       tone(ctx, dest, { freq: 30, type: 'sine', duration: 0.4, volume: 0.1 });

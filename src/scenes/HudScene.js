@@ -1,6 +1,6 @@
 import { GAME_WIDTH, GAME_HEIGHT, STAGES, POWERUP_TYPES } from '../config.js';
 import { evaluateStage, starString, nextStarText } from '../utils/Rating.js';
-import { UI, headerStyle } from '../utils/UiStyle.js';
+import { UI, headerStyle, valueStyle, bodyStyle } from '../utils/UiStyle.js';
 
 // Powerup bars are generated from POWERUP_TYPES (Phase 4).
 const POWERUP_DEFS = Object.values(POWERUP_TYPES).filter((p) => p.category === 'timed');
@@ -28,11 +28,7 @@ export class HudScene extends Phaser.Scene {
     this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 36, 0x000000, 0.45)
       .setOrigin(0, 0);
 
-    const textStyle = {
-      fontSize: '14px',
-      fontFamily: 'Audiowide',
-      color: '#ffffff',
-    };
+    const textStyle = valueStyle(14);
 
     // Score
     this.scoreText = this.add.text(10, 8, '000000', textStyle);
@@ -87,9 +83,9 @@ export class HudScene extends Phaser.Scene {
     // Boss HP bar + phase indicator (hidden until a boss starts)
     this.bossInfo = null;
     this.bossBar = this.add.graphics();
-    this.bossText = this.add.text(GAME_WIDTH / 2, 88, '', {
-      fontSize: '11px', fontFamily: 'Bungee', color: '#ff8888',
-    }).setOrigin(0.5).setAlpha(0);
+    this.bossText = this.add.text(GAME_WIDTH / 2, 88, '',
+      headerStyle(11, '#ff8888')
+    ).setOrigin(0.5).setAlpha(0);
 
     // Combo meter
     this.comboText = this.add.text(GAME_WIDTH - 10, 78, '', {
@@ -98,39 +94,27 @@ export class HudScene extends Phaser.Scene {
     this.comboBar = this.add.graphics();
 
     // Live star-rating progress
-    this.starText = this.add.text(GAME_WIDTH - 10, 44, '', {
-      fontSize: '11px',
-      fontFamily: 'Audiowide',
-      color: '#ffdd44',
-    }).setOrigin(1, 0);
-    this.starHintText = this.add.text(GAME_WIDTH - 10, 60, '', {
-      fontSize: '9px',
-      fontFamily: 'monospace',
-      color: '#aaaaaa',
-    }).setOrigin(1, 0);
+    this.starText = this.add.text(GAME_WIDTH - 10, 44, '',
+      valueStyle(11, UI.colors.gold)
+    ).setOrigin(1, 0);
+    this.starHintText = this.add.text(GAME_WIDTH - 10, 60, '',
+      bodyStyle(9)
+    ).setOrigin(1, 0);
 
     // Zone warning indicator
     this.zoneText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 50, '', {
-      fontSize: '14px',
-      fontFamily: 'Audiowide',
-      color: '#ffaa33',
-      fontStyle: 'bold',
+      ...valueStyle(14, UI.colors.orange), fontStyle: 'bold',
     }).setOrigin(0.5).setAlpha(0);
 
     // Center message
     this.messageText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT * 0.35, '', {
-      fontSize: '24px',
-      fontFamily: 'monospace',
-      color: '#ffff44',
-      fontStyle: 'bold',
+      ...bodyStyle(24, '#ffff44'), fontStyle: 'bold',
     }).setOrigin(0.5).setAlpha(0);
 
     // Stage timer
-    this.timerText = this.add.text(GAME_WIDTH - 10, GAME_HEIGHT - 24, '0:00', {
-      fontSize: '14px',
-      fontFamily: 'monospace',
-      color: '#aaaaaa',
-    }).setOrigin(1, 0);
+    this.timerText = this.add.text(GAME_WIDTH - 10, GAME_HEIGHT - 24, '0:00',
+      bodyStyle(14)
+    ).setOrigin(1, 0);
 
     // Named handler functions so we can remove them later
     const gs = this.gameScene;
@@ -274,16 +258,16 @@ export class HudScene extends Phaser.Scene {
     const card = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT * 0.2);
     const bg = this.add.rectangle(0, 18, 360, 92, 0x000000, 0.65)
       .setStrokeStyle(1, 0xffff88, 0.5);
-    const title = this.add.text(0, -14, `STAGE ${this.currentStage + 1} — ${stage.name}`, {
-      fontSize: '16px', fontFamily: 'Bungee', color: '#ffff88',
-    }).setOrigin(0.5);
+    const title = this.add.text(0, -14, `STAGE ${this.currentStage + 1} — ${stage.name}`,
+      headerStyle(16, '#ffff88')
+    ).setOrigin(0.5);
     const best = this.add.text(0, 12,
-      `BEST  ${starString(rec.stars)}   ${rec.bestTime ? this.formatTime(rec.bestTime) : '--:--'}`, {
-        fontSize: '13px', fontFamily: 'Audiowide', color: '#88ffaa',
-      }).setOrigin(0.5);
-    const parText = this.add.text(0, 38, `PAR  ${this.formatTime(par)}`, {
-      fontSize: '11px', fontFamily: 'monospace', color: '#aaaaaa',
-    }).setOrigin(0.5);
+      `BEST  ${starString(rec.stars)}   ${rec.bestTime ? this.formatTime(rec.bestTime) : '--:--'}`,
+      valueStyle(13, '#88ffaa')
+    ).setOrigin(0.5);
+    const parText = this.add.text(0, 38, `PAR  ${this.formatTime(par)}`,
+      bodyStyle(11)
+    ).setOrigin(0.5);
 
     const restY = GAME_HEIGHT * 0.2;
     card.add([bg, title, best, parText]).setY(restY - 90).setAlpha(0);

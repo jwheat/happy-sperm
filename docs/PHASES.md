@@ -76,20 +76,19 @@ branch from production builds.
 - SFX are played at ~20 call sites with hardcoded volumes via `this.sound.play(key, { volume })`,
   guarded by `this.cache.audio.exists(key)`.
 
-### Known pre-existing bugs (fold into Phase 8; do not regress in earlier phases)
+### Known pre-existing bugs (all fixed by the end of Phase 8)
 
 - ~~`GameOverScene.handleEnter()` restarts with `PLAYER_LIVES` and no `character`, dropping the chosen character.~~ **Fixed in Phase 0** via `startRun()`.
-- `StageClearScene.advance()` runs a bonus round whenever `nextStage < STAGES.length`; the comment says
-  "not before the final stage" but with 4 stages the bonus round does run before the final stage.
-- `InstructionsScene.js` hardcodes "Survive all 4 stages" and manual enemy/powerup lists.
-- `HudScene.js` hardcodes 4 powerup keys/labels/colors/config keys.
-- `SoundGenerator.createSound()` is dead broken code (`arguments[3]` is undefined).
-- `BONUS_SCORE_MULTIPLIER` is imported into `BonusRoundScene` but unused (an "x2" text is hardcoded).
-- `SCORE_ENERGY` duplicates `POWERUP_TYPES.ENERGY.score`.
-- `sfxDive` is generated but used for the rival-sperm *chase* entrance, not a dive behavior.
+- ~~`StageClearScene.advance()` runs a bonus round whenever `nextStage < STAGES.length`; the comment says "not before the final stage" but the bonus round does run before the final stage.~~ **Fixed in Phase 8** (`nextStage < STAGES.length - 1`).
+- ~~`InstructionsScene.js` hardcodes "Survive all 4 stages" and manual enemy/powerup lists.~~ **Fixed in Phases 2/3/8** (config-generated stage count, rosters, controls and goals).
+- ~~`HudScene.js` hardcodes 4 powerup keys/labels/colors/config keys.~~ **Fixed in Phases 4/8** (config-driven bars, `UiStyle` helpers).
+- ~~`SoundGenerator.createSound()` is dead broken code (`arguments[3]` is undefined).~~ **Fixed in Phase 6** (offline synth rewrite).
+- ~~`BONUS_SCORE_MULTIPLIER` is imported into `BonusRoundScene` but unused (an "x2" text is hardcoded).~~ **Fixed in Phase 8** (`awardPoints()` + generated label).
+- ~~`SCORE_ENERGY` duplicates `POWERUP_TYPES.ENERGY.score`.~~ **Fixed in Phase 8** (constant removed).
+- ~~`sfxDive` is generated but used for the rival-sperm *chase* entrance, not a dive behavior.~~ **Fixed in Phase 8** (renamed `sfxChase`).
 - ~~`MusicPlayer` uses `setInterval` for note scheduling → timing jitter.~~ **Fixed in Phase 6**
   (25ms lookahead scheduler, notes scheduled against `ctx.currentTime`).
-- `sfx...` volumes are inconsistent across scenes; no music/SFX volume separation or mute.
+- ~~`sfx...` volumes are inconsistent across scenes; no music/SFX volume separation or mute.~~ **Fixed in Phase 6** (`AudioManager` buses + persisted settings).
 
 ### Baseline state (as of Phase 0 start)
 
@@ -294,6 +293,12 @@ suspended by tab blur (`visibilitychange` handler in `main.js` must keep working
 
 - Fix every bug in §2; generate `InstructionsScene` content from `config.js`; update `README.md` with
   new structure, features, controls, and commands; final `npm run build` + `npm run package` smoke test.
+
+**Phase 8 delivered:** bonus-round scheduling fix before the final stage, `BONUS_SCORE_MULTIPLIER`
+applied to all bonus awards with config-driven base scores, `SCORE_ENERGY` unified with
+`POWERUP_TYPES.ENERGY.score`, `sfxDive` → `sfxChase` rename, `UiStyle` adoption in HUD/Instructions,
+config-generated Instructions content (controls, rosters, counts, goals, specials), rewritten README,
+and final build/package/browser smoke tests. **Roadmap complete.**
 
 ## 13. Cross-cutting conventions for every model
 

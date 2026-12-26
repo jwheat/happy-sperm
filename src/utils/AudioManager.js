@@ -5,6 +5,10 @@
  * (`musicBus`). Phaser-managed SFX go through Phaser's master volume node, which
  * `this.sound.volume` controls. Keeping them separate allows independent volume
  * and mute without changing per-SFX mix levels.
+ *
+ * `cueBus` sits between the synth and `musicBus` and owns the fade envelope of
+ * finite music cues, so settings/ducking/crossfades can still touch `musicBus`
+ * without cancelling a cue's scheduled fade-out.
  */
 import { MusicPlayer } from './MusicPlayer.js';
 import { STORAGE_KEY } from './SaveManager.js';
@@ -28,16 +32,22 @@ export class AudioManager {
       'sfxExplosion', 'sfxBossDeath', 'sfxBossFire', 'sfxFanfare', 'sfxOneUp',
     ]);
     this.duckTimer = null;
+    this.cueTrack = null;       // currently playing finite theme, if any
+    this.cueTimer = null;       // safety net that ends a cue
 
-    // Music bus
+    // Music bus (settings / mute / ducking / crossfades) + cue fade bus
     this.musicBus = null;
+    this.cueBus = null;
     if (this.ctx) {
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
+      this.cueBus = this.ctx.createGain();
+      this.cueBus.gain.value = 1;
+      this.cueBus.connect(this.musicBus);
     }
 
     this.music = new MusicPlayer();
-    if (this.ctx) this.music.init(this.ctx, this.musicBus);
+    if (this.ctx) this.music.init(this.ctx, this.cueBus);
 
     this.applySettings();
 
@@ -105,18 +115,77 @@ export class AudioManager {
     return this.sound.play(key, opts);
   }
 
-  /** Default track switching (identical to the original MusicPlayer.play call). */
-  playMusic(track) {
-    if (this.music) this.music.play(track);
+  /**
+   * Default track switching (identical to the original MusicPlayer.play call).
+   * @param {object} [opts] Forwarded to MusicPlayer.play, e.g. `{ loop: true }`
+   *   to loop an arranged cue theme when previewing it from the menu.
+   */
+  playMusic(track, opts = {}) {
+    this.cancelMusicCue();
+    if (this.music) this.music.play(track, opts);
   }
 
   stopMusic() {
+    this.cancelMusicCue();
     if (this.music) this.music.stop();
+  }
+
+  /**
+   * Play a finite music cue: fade in, hold, fade out, stop. This is the
+   * Spy Hunter-style "important event" music — it never plays continuously;
+   * the fade envelope (and a safety timer) always ends it.
+   * @returns {boolean} true when a cue started.
+   */
+  playMusicCue(track, durationMs = 30000, fadeMs = 1200) {
+    if (!this.music) return false;
+    const seconds = Math.max(1, durationMs / 1000);
+    const fadeOut = Math.min(fadeMs / 1000, seconds / 2);
+    const fadeIn = 0.35;
+    const onEnded = () => {
+      if (this.cueTrack === track) this.cancelMusicCue();
+    };
+
+    this.cancelMusicCue();
+    this.cueTrack = track;
+
+    if (this.cueBus) {
+      const now = this.ctx.currentTime;
+      const gain = this.cueBus.gain;
+      gain.setValueAtTime(0, now);
+      gain.linearRampToValueAtTime(1, now + fadeIn);
+      gain.setValueAtTime(1, now + seconds - fadeOut);
+      gain.linearRampToValueAtTime(0, now + seconds);
+    }
+
+    this.music.stop(); // force a restart, even if the same theme was playing
+    // Arranged themes end themselves (loop: false); looping tracks such as the
+    // boss theme play until the safety timer stops them.
+    this.music.play(track, { onEnded });
+    // Safety net if the arrangement is shorter/longer than the requested window.
+    this.cueTimer = window.setTimeout(() => {
+      if (this.cueTrack === track) this.stopMusic();
+    }, durationMs + 250);
+    return true;
+  }
+
+  /** Cancel the active cue and reset its fade bus (does not stop the synth). */
+  cancelMusicCue() {
+    if (this.cueTimer) {
+      window.clearTimeout(this.cueTimer);
+      this.cueTimer = null;
+    }
+    this.cueTrack = null;
+    if (this.cueBus) {
+      const now = this.ctx.currentTime;
+      this.cueBus.gain.cancelScheduledValues(now);
+      this.cueBus.gain.setValueAtTime(1, now);
+    }
   }
 
   /** Fade out, switch track, fade back in. Opt-in (Phase 6+ transitions). */
   crossfadeTo(track, duration = 400) {
     if (!this.musicBus || !this.music) { this.playMusic(track); return; }
+    this.cancelMusicCue();
     const now = this.ctx.currentTime;
     const half = duration / 2000;
     const target = this.getSettings().muted ? 0 : clamp01(this.getSettings().musicVolume);
