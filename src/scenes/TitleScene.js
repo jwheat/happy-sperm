@@ -9,6 +9,18 @@ const CARD_W = 340;
 const CARD_H = 460;
 const CARD_CY = 366;
 
+// Per-character portrait tuning (measured from the 320×223 sheet frames):
+// dx / dy are card-local offsets (px) that centre each character's visible
+// artwork in the card and give every character the same gap under the name.
+const CHARACTER_LAYOUT = {
+  happy:    { dx: -22, dy: -11 },
+  zip:      { dx: -12, dy: -25 },
+  tank:     { dx: -14, dy: -21 },
+  brainiac: { dx: -4,  dy: -8 },
+  lucky:    { dx: -6,  dy: -3 },
+};
+const ICON_GAP = 8;
+
 export class TitleScene extends Phaser.Scene {
   constructor() {
     super('TitleScene');
@@ -190,20 +202,11 @@ export class TitleScene extends Phaser.Scene {
       .setScale(0.2).setOrigin(1, 0.5);
     this.card.add(this.charIcon);
 
-    // Portrait sprite (full-bleed dark band behind it blends the sheet edges)
+    // Portrait sprite (full-bleed black band behind it blends the sheet edges)
     this.charSprite = this.add.sprite(0, -87, 'characterSheet', 0).setScale(0.78);
     this.card.add(this.charSprite);
     this.card.bringToTop(this.charIcon);
-
-    // Gentle float
-    this.tweens.add({
-      targets: this.charSprite,
-      y: -83,
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+    this.charFloatTween = null;
 
     // Special ability
     this.charSpecial = this.add.text(0, 24, '', {
@@ -313,12 +316,34 @@ export class TitleScene extends Phaser.Scene {
     const id = CHARACTER_IDS[this.selectedIndex];
     const ch = CHARACTERS[id];
 
+    const layout = CHARACTER_LAYOUT[id] || { dx: 0, dy: 0 };
+
+    // Portrait: per-character offset centres the art and normalises the gap
+    // under the name; the float tween follows the character's base position.
     this.charSprite.setTexture('characterSheet', ch.sheetFrame);
+    this.charSprite.setX(layout.dx);
+    const baseY = -87 + layout.dy;
+    this.charSprite.setY(baseY);
+    if (this.charFloatTween) this.charFloatTween.stop();
+    this.charFloatTween = this.tweens.add({
+      targets: this.charSprite,
+      y: baseY + 4,
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
     this.charIcon.setTexture('characterIcons', ch.iconFrame);
 
+    // Centre the [icon + name] header group as a whole in the card.
+    // The icon keeps its full 290×261 frame footprint (opaque dark backing).
     this.charName.setText(ch.name);
-    const nameHalfW = this.charName.width / 2;
-    this.charIcon.x = -nameHalfW - 10;
+    const nameW = this.charName.width;
+    const iconW = 290 * this.charIcon.scaleX; // full frame width (opaque dark tile)
+    const shift = (iconW + ICON_GAP) / 2;
+    this.charName.x = shift;
+    this.charIcon.x = shift - nameW / 2 - ICON_GAP;
 
     this.charSpecial.setText(ch.special);
     this.charDesc.setText(ch.description);

@@ -120,6 +120,8 @@ smoke tests passed. No further phases remain.
 
 | 2026-12-26 | **Title wordmark — "Bubbly" (user choice).** Tested four Canvas2D wordmark treatments (original plain Rubik Wet Paint, Bungee Gloss, Fredoka bubble letters, restyled candy-slim Rubik) on the live Title screen; user picked **Bubbly**. `src/ui/TitleLogo.js` now renders only the Fredoka 700 bubble wordmark (bob/tilt per letter, candy-pink gradient, plum contour, pink glow + highlights, sparkles/bubbles; 2× supersampled) and `TitleScene` always uses it. Removed the comparison variants/query param, dropped the Rubik Wet Paint woff2 + @font-face + Boot loader + `UI.fonts.logo`; README structure updated. `npm run build`/`package` clean; `dist` + zip rebuilt. |
 
+| 2026-12-26 | **Character-select framing fix (user request).** Happy, Zip and Tank sat off-centre in the portrait band and had uneven empty space under the name. `TitleScene.js` now has a per-character `CHARACTER_LAYOUT` (dx/dy measured from the 320×223 sheet frames) so each portrait's visible art is horizontally centred and the gap below the name is uniform (~20px at rest) across all five characters; the float tween restarts from each character's tuned base position. The header now centres the whole [icon + name] group (full 290px icon frame + 8px gap) instead of centring the name alone. Verified with per-character zoomed screenshots: Happy, Zip, Tank, Brainiac and Lucky all centred with consistent spacing; `npm run build` clean. |
+
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
 ## Decisions log
