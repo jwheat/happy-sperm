@@ -128,6 +128,8 @@ smoke tests passed. No further phases remain.
 
 | 2026-12-26 | **Character-select mantra (user follow-up).** Removed the "Sir Swimsworth says:" attribution line. The quote is now a larger character mantra (Fredoka 17px bold italic, ~1.5× the old 13px) at the bottom of the card, highlighted in a rounded pill tinted/stroked with the selected character's ribbon colour (`drawMantra` in `TitleScene.js`). All five quotes fit on one line (max width 286px inside the 296px wrap) and the pill stays inside the card border. Verified with zoomed captures; `dist` + zip rebuilt. |
 
+| 2026-12-26 | **Title-screen vertical balance (user request).** Rebalanced the Title layout so the spare gap under the card is shared evenly across the stack: logo centre 50→52, tagline 88→109, career chips 114→143, card centre 366→405 (top 175 / bottom 635), arrows follow the card centre, buttons 664→676, and swipe bounds updated to the new card range (160–640). Resulting gaps: ~16px top margin, 16px logo→tagline, 14px tagline→chips, 20px chips→card, 18px card→buttons, 21px bottom margin. Verified with full Title capture and bounds readout; `dist` + zip rebuilt. |
+
 > When updating: append a row here with the date, phase, and what changed. Never delete prior rows.
 
 ## Decisions log

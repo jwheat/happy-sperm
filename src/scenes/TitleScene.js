@@ -7,7 +7,7 @@ import { createTitleLogo } from '../ui/TitleLogo.js';
 const CX = GAME_WIDTH / 2;
 const CARD_W = 340;
 const CARD_H = 460;
-const CARD_CY = 366;
+const CARD_CY = 405;
 
 // Per-character portrait tuning (measured from the 320×223 sheet frames):
 //  * dx centres each character's visible artwork horizontally in the card.
@@ -43,9 +43,9 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0, 0);
 
     // Logo + tagline
-    createTitleLogo(this, { x: CX, y: 50 });
+    createTitleLogo(this, { x: CX, y: 52 });
 
-    this.add.text(CX, 88, 'SWIM.  FIGHT.  FERTILIZE.', headerStyle(15, UI.colors.pink))
+    this.add.text(CX, 109, 'SWIM.  FIGHT.  FERTILIZE.', headerStyle(15, UI.colors.pink))
       .setOrigin(0.5);
 
     // Career stars + best score as stat chips
@@ -58,17 +58,17 @@ export class TitleScene extends Phaser.Scene {
     this.buildCard();
 
     // Left / right arrows (outside the card so they don't slide)
-    this.buildArrow(24, 366, '◀', -1);
-    this.buildArrow(GAME_WIDTH - 24, 366, '▶', 1);
+    this.buildArrow(24, CARD_CY, '◀', -1);
+    this.buildArrow(GAME_WIDTH - 24, CARD_CY, '▶', 1);
 
     // --- Bottom buttons: one primary (Play), one secondary (How To Play) ---
     createPillButton(this, {
-      x: CX - 84, y: 664, width: 156, height: 46,
+      x: CX - 84, y: 676, width: 156, height: 46,
       label: 'HOW TO PLAY', variant: 'secondary', accent: UI.colors.cyan,
       fontSize: 14, onPress: () => this.showInstructions(), depth: 5,
     });
     createPillButton(this, {
-      x: CX + 84, y: 664, width: 156, height: 46,
+      x: CX + 84, y: 676, width: 156, height: 46,
       label: 'PLAY', variant: 'primary', accent: UI.colors.gold,
       fontSize: 18, onPress: () => this.startGame(), depth: 5,
     });
@@ -108,12 +108,12 @@ export class TitleScene extends Phaser.Scene {
         if (!inMenu && !inGear) this.closeMenu();
         return;
       }
-      if (pointer.y >= 126 && pointer.y <= 600) {
+      if (pointer.y >= 160 && pointer.y <= 640) {
         this.swipeStartX = pointer.x;
       }
     });
     this.input.on('pointerup', (pointer) => {
-      if (this.swipeStartX !== null && pointer.y >= 126 && pointer.y <= 600) {
+      if (this.swipeStartX !== null && pointer.y >= 160 && pointer.y <= 640) {
         const dx = pointer.x - this.swipeStartX;
         if (Math.abs(dx) > 40) {
           this.cycleCharacter(dx < 0 ? 1 : -1);
@@ -145,7 +145,7 @@ export class TitleScene extends Phaser.Scene {
   buildCareerChips(totalStars, best) {
     const g = this.add.graphics();
     const chipH = 24;
-    const y = 114;
+    const y = 143;
     const starW = 96;
     const bestW = 136;
     const gap = 8;
